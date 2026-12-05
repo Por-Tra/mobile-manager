@@ -12,6 +12,10 @@ Depuis la 0.5.1, le code du proche peut rester verrouillé pendant une mise à j
 
 La version locale remplace le passage automatique des Reels par un écran qui couvre tout le fil recommandé Instagram, photos comprises, lorsque la règle Reels bloque ou que son quota est atteint. La navigation et les messages restent accessibles. Le bouton « Voir les comptes suivis » ouvre le fil natif « Suivi(e) »/« Following », qui reste disponible, vidéos intégrées comprises ; le lecteur Reels plein écran conserve le blocage habituel. Aucun schéma ni autorisation supplémentaire, aucune collecte d’abonnements. Les détecteurs personnalisés restent prioritaires pour la détection des zones ; leurs anciens champs de défilement sont encore pris en charge. La couverture du fil recommandé s’applique tant qu’une zone `reels` existe dans ces détecteurs. Le masque ne garantit pas l’arrêt du son.
 
+## Version 0.6.0 — stable
+
+Tag `v0.6.0`, code Android `6000`. Le réglage **Facebook · Reels** rejoint Anti-scroll › Reels et Shorts. En mode protégé, une règle globale initiale masque l’onglet et ferme le lecteur Reels quand la zone est bloquée. Les réglages antérieurs d’Instagram et de YouTube sont conservés. Le fil Facebook ordinaire reste accessible. Essais de l’onglet et d’un Reel ouvert depuis une vignette sur Galaxy S22 Ultra, Facebook 588.0.0.42.55.
+
 ## Version 0.5.1 — stable
 
 Tag `v0.5.1`, code Android `5001`. Mise à jour en place avec reprise des réglages locaux. Mise à jour et désinstallation lancées dans Mobile Manager disponibles avec le code du proche verrouillé, hors session stricte. Première confirmation dans Mobile Manager avant la confirmation Android pour la désinstallation. Surveillance et détection Reels/Shorts accélérées depuis la bêta.
@@ -55,7 +59,7 @@ Publier une Release avec un tag stable `v0.2.1`, par exemple. Le workflow `andro
 
 Le workflow installe `platform-tools` explicitement : le paquet historique `tools` n'est plus disponible. Après correction d'un échec CI, utiliser Actions › Signed Android release › Run workflow depuis `main`, avec `release_tag` égal au tag existant. Le code compilé provient de ce tag ; le workflow de relance provient de `main`. Il n'est pas nécessaire de déplacer le tag ou de recréer la Release.
 
-La version doit augmenter. Le code Android est calculé ainsi : `major × 1 000 000 + minor × 1 000 + patch`, avec minor et patch entre 0 et 999. La stable `v0.5.1` utilise le code `5001` et succède à la bêta `v0.5.0` / `5000` et à la stable `v0.4.1` / `4001`.
+La version doit augmenter. Le code Android est calculé ainsi : `major × 1 000 000 + minor × 1 000 + patch`, avec minor et patch entre 0 et 999. La stable `v0.6.0` utilise le code `6000` et la stable précédente `v0.5.1` le code `5001`.
 
 ## Contrôles avant installation
 
@@ -79,7 +83,7 @@ Définir `ANDROID_KEYSTORE_PATH` (chemin absolu), `ANDROID_KEYSTORE_PASSWORD`, `
 
 ```powershell
 $env:JAVA_HOME = 'C:/Program Files/Android/Android Studio/jbr'
-./gradlew.bat :core:domain:test :app:lintRelease :app:assembleRelease '-PreleaseVersionName=0.5.1' '-PreleaseVersionCode=5001'
+./gradlew.bat :core:domain:test :app:lintRelease :app:assembleRelease '-PreleaseVersionName=0.6.0' '-PreleaseVersionCode=6000'
 ```
 
 Sans configuration de signature, le build release local produit un APK non signé, qui ne doit pas être publié comme mise à jour. Aucune clé ni Release n'a été créée automatiquement dans le dépôt distant.

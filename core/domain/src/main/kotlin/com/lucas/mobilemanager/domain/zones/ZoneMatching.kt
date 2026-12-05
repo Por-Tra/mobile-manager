@@ -97,6 +97,7 @@ object ZoneMatcher {
         val ids = mutableSetOf<String>()
         for (zone in zones) {
             for (signal in zone.anyOf + zone.noneOf + zone.hide) {
+                if (signal.requiresDesc != null) return null
                 ids += signal.viewId ?: return null
                 signal.requiresViewId?.let { ids += it }
             }
@@ -114,7 +115,8 @@ object ZoneMatcher {
 }
 
 private fun NodeSignal.hasContext(nodes: List<UiNode>): Boolean =
-    requiresViewId == null || nodes.any { it.visible && it.viewId.isViewId(requiresViewId) }
+    (requiresViewId == null || nodes.any { it.visible && it.viewId.isViewId(requiresViewId) }) &&
+        (requiresDesc == null || nodes.any { it.visible && it.desc.equalsAny(requiresDesc) })
 
 fun NodeSignal.matches(node: UiNode): Boolean {
     if (!node.visible) return false
@@ -124,6 +126,7 @@ fun NodeSignal.matches(node: UiNode): Boolean {
     textContains?.let { if (!node.text.containsAny(it)) return false }
     desc?.let { if (!node.desc.equalsAny(it)) return false }
     descContains?.let { if (!node.desc.containsAny(it)) return false }
+    className?.let { if (node.className != it) return false }
     selected?.let { if (node.selected != it) return false }
     clickable?.let { if (node.clickable != it) return false }
     return !isEmpty

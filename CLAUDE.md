@@ -47,6 +47,12 @@ export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
 
 ## Décisions d'architecture
 
+### Anti-scroll Facebook (version stable 0.6.0)
+
+- Nouveau détecteur `reels` pour `com.facebook.katana`, observé sur Facebook 588.0.0.42.55. L’onglet de navigation sélectionné expose la classe `android.app.ActionBar$Tab`. Le lecteur immersif expose un bouton non cliquable « Reel » et un bouton « Retour ». Le libellé isolé d’un carrousel dans le fil ne suffit pas à déclencher la sortie. Le retour Android ramène au fil ou à l’onglet Accueil. La durée d’une vidéo ne distingue pas les Reels sur Facebook.
+- Sur Galaxy S22 Ultra, mise à niveau en place de 0.5.1 vers 0.6.0 : l’appui sur l’onglet masqué laisse l’accueil sélectionné, un Reel ouvert depuis une vignette se ferme, et le fil reste défilable. La carte Facebook est présente dans Anti-scroll avec la règle globale de blocage.
+- Initialisation des règles globales par lots versionnés : l’ancien booléen correspond au lot 1 (Instagram et YouTube). Le lot 2 ajoute Facebook si la zone n’a pas déjà de règle. Room ajoute les cibles manquantes dans une transaction sans réécrire les autres règles.
+
 ### Test terrain du 5 décembre 2026
 
 - Sur Galaxy S22 Ultra (SM-S908U1, Android 15, Instagram 457.0.0.55.73, YouTube 21.47.483), le minuteur du Bien-être numérique Samsung pouvait empêcher l’ouverture d’Instagram en mode Libre. Le test guidé vérifie maintenant la suspension par Android au retour dans l’écran et avant le lancement.

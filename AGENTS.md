@@ -15,6 +15,8 @@ Flux principal : `MonitorAccessibilityService` → `EnforcementCoordinator` → 
 
 Les zones Reels/Shorts s'appuient sur `assets/zone_detectors.json`, éventuellement remplacé par un fichier local validé. Ne lire que les nœuds visibles ; préserver la messagerie Instagram. Quotas = règles Limit sur des zones ou apps ; temps des zones dans Room, temps des apps via UsageStats.
 
+Facebook : la zone `reels` de `com.facebook.katana` reconnaît l’onglet Reels visible et sélectionné ainsi que le lecteur immersif ouvert depuis le fil. Le détecteur distingue une vignette cliquable du bouton d’accessibilité « Reel » du lecteur, accompagné d’un bouton de retour visible. Messenger appartient à un autre package. La règle globale de blocage Facebook est ajoutée une fois au démarrage ; le numéro de lot des règles initiales conserve les choix antérieurs sur Instagram et YouTube.
+
 Instagram : lorsque la zone `reels` est bloquée ou son quota atteint, `InstagramFeedShield` couvre tout le fil recommandé (photos comprises), absorbe les gestes et conserve les barres de navigation. Aucun passage automatique dans les détecteurs livrés. `InstagramFeedPolicy` reconnaît les surfaces visibles par identifiants exacts ; le fil dédié « Suivi(e) »/« Following » reste ouvert, avec un bouton pour le rejoindre. Ne jamais déduire un abonnement de l’absence du bouton Suivre. L’exception concerne le fil Suivi(e), pas le lecteur Reels plein écran. Pas de liste d’abonnements collectée ; le masque ne garantit pas l’arrêt du son. Retirer les masques au changement de fenêtre, d’app, de mode et à l’extinction de l’écran.
 
 Robustesse : réévaluer les apps et relancer les zones à chaque ouverture d'activité reconnue (même package), au déverrouillage (`USER_PRESENT`), au réveil sans verrouillage et à la connexion du service. Reprendre depuis la fenêtre active avec des tentatives bornées si elle n'est pas prête ; suspendre les contrôles écran éteint/verrouillé. Invalider les décisions de zones à la reprise et annuler les contrôles de l'ancien premier plan.
@@ -59,7 +61,7 @@ Modes : `domain/mode/AppMode` (`FREE`, `SEMI_FREE`, `RESTRICTED`), choix utilisa
 - `ui/settings/AppPreferences` propose langue et mise à jour, ouvre l'autorisation des sources inconnues si nécessaire, puis l'installateur Android via FileProvider privé (cache/updates uniquement).
 - Android peut demander une confirmation. La mise à jour en place conserve le DataStore, Room, le code du proche et la langue enregistrée ; le processus relit ces valeurs à son prochain démarrage. Une clé différente ne permet pas une mise à jour en place.
 - `.github/workflows/android-release.yml` compile/teste/signe lors d'une Release publiée puis joint l'APK. Secrets et première configuration dans `UPDATES.md`. Aucun secret ni keystore dans Git.
-- Version courante 0.5.1 / code 5001, stable. La 0.5.0 / 5000 était une préversion GitHub et la 0.4.1 / 4001 la stable précédente. Le canal intégré `/releases/latest` propose les versions stables. Propriétés Gradle `releaseVersionName`, `releaseVersionCode`. Code : major×1 000 000 + minor×1 000 + patch.
+- Version courante 0.6.0 / code 6000, stable. La 0.5.1 / 5001 est la stable précédente et la 0.5.0 / 5000 était une préversion GitHub. Le canal intégré `/releases/latest` propose les versions stables. Propriétés Gradle `releaseVersionName`, `releaseVersionCode`. Code : major×1 000 000 + minor×1 000 + patch.
 
 ## Commandes Windows
 

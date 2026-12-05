@@ -72,4 +72,16 @@ interface ProfileDao {
         deleteGlobalRules()
         insertRules(rules)
     }
+
+    @Query("SELECT * FROM rule WHERE profile_id IS NULL ORDER BY id ASC")
+    suspend fun globalRules(): List<RuleEntity>
+
+    @Transaction
+    suspend fun insertMissingGlobalRules(rules: List<RuleEntity>) {
+        val existing = globalRules()
+        val missing = rules.filter { candidate ->
+            existing.none { it.targetType == candidate.targetType && it.packageName == candidate.packageName && it.zone == candidate.zone }
+        }
+        if (missing.isNotEmpty()) insertRules(missing)
+    }
 }

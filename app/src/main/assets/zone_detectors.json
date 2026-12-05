@@ -50,6 +50,29 @@
           "hideColor": { "light": "#FFFFFF", "dark": "#0C1014" }
         }
       ]
+    },
+    {
+      "package": "com.facebook.katana",
+      "zones": [
+        {
+          "id": "reels",
+          "label": "Reels",
+          "anyOf": [
+            { "desc": ["Reels"], "className": "android.app.ActionBar$Tab", "selected": true },
+            { "descContains": ["Reels, onglet", "Reels, tab"], "className": "android.app.ActionBar$Tab", "selected": true },
+            { "desc": ["Reel"], "className": "android.widget.Button", "clickable": false, "requiresDesc": ["Retour", "Back"] }
+          ],
+          "exit": [
+            { "back": true },
+            { "clickDesc": ["Accueil, onglet 1 sur 6", "Home, tab 1 of 6", "Accueil", "Home"] }
+          ],
+          "hide": [
+            { "desc": ["Reels"], "className": "android.app.ActionBar$Tab", "clickable": true },
+            { "descContains": ["Reels, onglet", "Reels, tab"], "className": "android.app.ActionBar$Tab", "clickable": true }
+          ],
+          "hideColor": { "light": "#FFFFFF", "dark": "#242526" }
+        }
+      ]
     }
   ]
 }

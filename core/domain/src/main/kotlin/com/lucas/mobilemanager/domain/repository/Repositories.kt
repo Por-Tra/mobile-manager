@@ -33,7 +33,7 @@ interface UserPreferencesRepository {
     /** Efface les réglages de l'anti-doomscrolling retiré (réglages, temps de repos). */
     suspend fun clearLegacyScrollGuardSettings()
 
-    suspend fun setDefaultZoneRulesSeeded(seeded: Boolean)
+    suspend fun setDefaultZoneRulesVersion(version: Int)
 
     suspend fun setScreenTimeGoal(minutes: Int?)
 
@@ -87,6 +87,8 @@ interface ProfileRepository {
     suspend fun setEnabled(profileId: Long, enabled: Boolean)
 
     suspend fun replaceGlobalRules(rules: List<Rule>)
+
+    suspend fun insertMissingGlobalRules(rules: List<Rule>)
 }
 
 /** Profil activé à la main (un seul à la fois). */

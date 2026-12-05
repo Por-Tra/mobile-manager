@@ -33,4 +33,7 @@ class RoomProfileRepository @Inject constructor(
 
     override suspend fun replaceGlobalRules(rules: List<Rule>) =
         dao.replaceGlobalRules(rules.map { it.toEntity(profileId = null) })
+
+    override suspend fun insertMissingGlobalRules(rules: List<Rule>) =
+        dao.insertMissingGlobalRules(rules.distinctBy { it.target }.map { it.toEntity(profileId = null) })
 }

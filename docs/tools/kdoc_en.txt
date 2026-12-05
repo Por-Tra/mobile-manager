@@ -1665,9 +1665,14 @@ Durée de `[start, end)` ∩ `[from, now)`.
 Duration of `[start, end)` ∩ `[from, now)`.
 
 @@ fr
-Zones bloquées par défaut (cahier des charges) : Reels Instagram et Shorts YouTube.
+Chaque lot conserve sa version pour que les installations existantes ne reçoivent que les nouvelles zones.
 @@ en
-Zones blocked by default (product specification): Instagram Reels and YouTube Shorts.
+Each batch has its own version so that existing installations only receive new zones.
+
+@@ fr
+Contexte requis : un autre nœud visible doit avoir une de ces descriptions exactes.
+@@ en
+Required context: another visible node must have one of these exact descriptions.
 
 @@ fr
 Apps bloquées par défaut (règles par défaut, modifiables avec le code du proche) : TikTok, entièrement fait de défilement. Remplace l'ancien régime anti-doomscrolling.

@@ -4,7 +4,7 @@ data class UserPreferences(
     val onboardingCompleted: Boolean = false,
     val defaultProfilesSeeded: Boolean = false,
     val defaultAppBlocksSeeded: Boolean = false,
-    val defaultZoneRulesSeeded: Boolean = false,
+    val defaultZoneRulesVersion: Int = 0,
     /** Objectif de temps d'écran quotidien (tableau de bord), `null` si aucun. */
     val screenTimeGoalMinutes: Int? = null,
     val sharedBudgetEnabled: Boolean = false,

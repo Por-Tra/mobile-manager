@@ -262,6 +262,7 @@
     <string name="instagram_open_following">Voir les comptes suivis</string>
     <string name="instagram_following_unavailable">Ouvre le menu en haut d’Instagram, puis choisis « Suivi(e) » ou « Abonnements ».</string>
     <string name="instagram_feed_rule_help">En cas de blocage ou de quota atteint, tout le fil recommandé est couvert, photos comprises. Le fil « Suivi(e) » reste accessible avec ses vidéos. Les Reels en plein écran restent soumis à cette règle.</string>
+    <string name="facebook_reels_rule_help">Cette règle vise l’onglet Reels et le lecteur Reels de Facebook. Certaines vidéos longues s’ouvrent aussi dans ce lecteur.</string>
     <string name="zone_quota_reached">Quota de %1$s atteint pour aujourd\'hui (%2$s)</string>
 
     <!-- Mode diagnostic -->

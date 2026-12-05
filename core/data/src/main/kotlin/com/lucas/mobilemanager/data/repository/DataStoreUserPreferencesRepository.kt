@@ -23,7 +23,8 @@ class DataStoreUserPreferencesRepository @Inject constructor(
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
             defaultProfilesSeeded = prefs[Keys.DEFAULT_PROFILES_SEEDED] ?: false,
             defaultAppBlocksSeeded = prefs[Keys.DEFAULT_APP_BLOCKS_SEEDED] ?: false,
-            defaultZoneRulesSeeded = prefs[Keys.DEFAULT_ZONE_RULES_SEEDED] ?: false,
+            defaultZoneRulesVersion = prefs[Keys.DEFAULT_ZONE_RULES_VERSION]
+                ?: if (prefs[Keys.DEFAULT_ZONE_RULES_SEEDED] == true) 1 else 0,
             screenTimeGoalMinutes = prefs[Keys.SCREEN_TIME_GOAL_MIN],
             sharedBudgetEnabled = prefs[Keys.BUDGET_ENABLED] ?: false,
             sharedBudgetMinutes = (prefs[Keys.BUDGET_MINUTES] ?: 45).coerceIn(1, 1440),
@@ -51,8 +52,11 @@ class DataStoreUserPreferencesRepository @Inject constructor(
         dataStore.edit { prefs -> Keys.LEGACY_SCROLL_GUARD.forEach { prefs.remove(it) } }
     }
 
-    override suspend fun setDefaultZoneRulesSeeded(seeded: Boolean) {
-        dataStore.edit { it[Keys.DEFAULT_ZONE_RULES_SEEDED] = seeded }
+    override suspend fun setDefaultZoneRulesVersion(version: Int) {
+        dataStore.edit {
+            it[Keys.DEFAULT_ZONE_RULES_VERSION] = maxOf(it[Keys.DEFAULT_ZONE_RULES_VERSION] ?: 0, version)
+            it[Keys.DEFAULT_ZONE_RULES_SEEDED] = true
+        }
     }
 
     override suspend fun setScreenTimeGoal(minutes: Int?) {
@@ -93,6 +97,7 @@ class DataStoreUserPreferencesRepository @Inject constructor(
         val DEFAULT_PROFILES_SEEDED = booleanPreferencesKey("default_profiles_seeded")
         val DEFAULT_APP_BLOCKS_SEEDED = booleanPreferencesKey("default_app_blocks_seeded")
         val DEFAULT_ZONE_RULES_SEEDED = booleanPreferencesKey("default_zone_rules_seeded")
+        val DEFAULT_ZONE_RULES_VERSION = intPreferencesKey("default_zone_rules_version")
         val SCREEN_TIME_GOAL_MIN = intPreferencesKey("screen_time_goal_min")
 
         /** Anciennes clés de l'anti-doomscrolling (retiré). */

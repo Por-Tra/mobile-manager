@@ -31,4 +31,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    val shippedZoneDetectors = rootProject.layout.projectDirectory.file("app/src/main/assets/zone_detectors.json")
+    inputs.file(shippedZoneDetectors)
+    systemProperty("mobileManager.zoneDetectors", shippedZoneDetectors.asFile.absolutePath)
 }

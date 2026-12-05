@@ -69,14 +69,17 @@ data class NodeSignal(
     val textContains: List<String>? = null,
     val desc: List<String>? = null,
     val descContains: List<String>? = null,
+    val className: String? = null,
     val selected: Boolean? = null,
     val clickable: Boolean? = null,
     /** Contexte requis : un autre nœud visible doit porter cet identifiant exact. */
     val requiresViewId: String? = null,
+    /** Contexte requis : un autre nœud visible doit avoir une de ces descriptions exactes. */
+    val requiresDesc: List<String>? = null,
 ) {
     val isEmpty: Boolean
         get() = viewId == null && viewIdContains == null && text == null && textContains == null &&
-            desc == null && descContains == null && selected == null && clickable == null
+            desc == null && descContains == null && className == null && selected == null && clickable == null
 }
 
 /** Une action de sortie : cliquer un nœud (onglet Accueil…) ou revenir en arrière. */

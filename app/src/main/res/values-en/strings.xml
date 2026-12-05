@@ -208,6 +208,7 @@
     <string name="instagram_open_following">See followed accounts</string>
     <string name="instagram_following_unavailable">Open the menu at the top of Instagram, then choose Following.</string>
     <string name="instagram_feed_rule_help">When blocked or over quota, the entire recommended feed is covered, including photos. The Following feed remains available with its videos. Fullscreen Reels still follow this rule.</string>
+    <string name="facebook_reels_rule_help">This rule applies to Facebook’s Reels tab and player. Some long videos also open in this player.</string>
     <string name="zone_quota_reached">Daily quota for %1$s reached (%2$s)</string>
     <string name="settings_advanced">Advanced</string>
     <string name="diagnostic_title">Diagnostic mode</string>

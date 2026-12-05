@@ -8,11 +8,14 @@ import com.lucas.mobilemanager.domain.rules.Target
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
-/** Zones bloquées par défaut (cahier des charges) : Reels Instagram et Shorts YouTube. */
+/** Chaque lot conserve sa version pour que les installations existantes ne reçoivent que les nouvelles zones. */
 object DefaultZoneRules {
-    val ALL = listOf(
-        Rule(Target.Zone("com.instagram.android", "reels"), RuleAction.Block),
-        Rule(Target.Zone("com.google.android.youtube", "shorts"), RuleAction.Block),
+    val batches = listOf(
+        listOf(
+            Rule(Target.Zone("com.instagram.android", "reels"), RuleAction.Block),
+            Rule(Target.Zone("com.google.android.youtube", "shorts"), RuleAction.Block),
+        ),
+        listOf(Rule(Target.Zone("com.facebook.katana", "reels"), RuleAction.Block)),
     )
 }
 
@@ -49,10 +52,10 @@ class SeedDefaultZoneRules @Inject constructor(
     private val preferencesRepository: UserPreferencesRepository,
 ) {
     suspend operator fun invoke() {
-        if (preferencesRepository.preferences.first().defaultZoneRulesSeeded) return
-        val current = profileRepository.observeGlobalRules().first()
-        val missing = DefaultZoneRules.ALL.filter { rule -> current.none { it.target == rule.target } }
-        if (missing.isNotEmpty()) profileRepository.replaceGlobalRules(current + missing)
-        preferencesRepository.setDefaultZoneRulesSeeded(true)
+        val version = preferencesRepository.preferences.first().defaultZoneRulesVersion.coerceAtLeast(0)
+        val batches = DefaultZoneRules.batches
+        if (version >= batches.size) return
+        profileRepository.insertMissingGlobalRules(batches.drop(version).flatten())
+        preferencesRepository.setDefaultZoneRulesVersion(batches.size)
     }
 }
