@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -33,6 +34,7 @@ import com.lucas.mobilemanager.domain.session.ProtectedScreenDetector
 import com.lucas.mobilemanager.domain.time.TimeProvider
 import com.lucas.mobilemanager.enforcement.EnforcementCoordinator
 import com.lucas.mobilemanager.lock.AppLock
+import com.lucas.mobilemanager.maintenance.AppMaintenance
 import com.lucas.mobilemanager.ui.format.Formats
 import com.lucas.mobilemanager.zones.ZoneDetectorStore
 import com.lucas.mobilemanager.zones.ZoneEnforcer
@@ -40,6 +42,7 @@ import com.lucas.mobilemanager.zones.ZoneUsageRecorder
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -63,6 +66,7 @@ class MonitorAccessibilityService : AccessibilityService() {
     @Inject lateinit var timeProvider: TimeProvider
     @Inject lateinit var zoneUsageRecorder: ZoneUsageRecorder
     @Inject lateinit var appLock: AppLock
+    @Inject lateinit var appMaintenance: AppMaintenance
     @Inject lateinit var limitWarnings: com.lucas.mobilemanager.enforcement.LimitWarningNotifier
     @Inject lateinit var monitorHealth: com.lucas.mobilemanager.diagnostic.MonitorHealth
     @Inject lateinit var protectionTest: com.lucas.mobilemanager.diagnostic.ProtectionTestStore
@@ -70,10 +74,12 @@ class MonitorAccessibilityService : AccessibilityService() {
 
     private lateinit var zoneEnforcer: ZoneEnforcer
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var receiverRegistered = false
     private lateinit var tracker: ForegroundTracker
     private var watchJob: Job? = null
     private var recoveryJob: Job? = null
+    private var foregroundCheckJob: Job? = null
     private var lastBlockedPackage: String? = null
     private var lastBlockedAtMs = 0L
     private var protectedCheckJob: Job? = null
@@ -90,6 +96,7 @@ class MonitorAccessibilityService : AccessibilityService() {
             if (BuildConfig.DEBUG) Log.d(TAG, "screen ${intent.action}")
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> {
+                    foregroundCheckJob?.cancel()
                     recoveryJob?.cancel()
                     watchJob?.cancel()
                     protectedCheckJob?.cancel()
@@ -97,19 +104,22 @@ class MonitorAccessibilityService : AccessibilityService() {
                     openingPause.reset()
                     zoneEnforcer.onForegroundChanged()
                 }
-                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> recoverForeground()
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> resumeForegroundMonitoring()
             }
         }
     }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        stopMonitoring()
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         tracker = ForegroundTracker(selfPackage = packageName)
         openingPause = com.lucas.mobilemanager.enforcement.OpeningPauseOverlay(this, scope)
-        monitorHealth.connected.value = true
         com.lucas.mobilemanager.diagnostic.ProtectionTestRunner.configure(this)
-        zoneEnforcer = ZoneEnforcer(this, scope, coordinator, zoneDetectorStore, timeProvider, zoneUsageRecorder, ::block, limitWarnings, protectionTest)
-        com.lucas.mobilemanager.diagnostic.ProtectionTestRunner(this, protectionTest, zoneDetectorStore, coordinator).start(scope)
+        val testRunner = com.lucas.mobilemanager.diagnostic.ProtectionTestRunner(this, protectionTest, zoneDetectorStore, coordinator)
+        zoneEnforcer = ZoneEnforcer(this, scope, coordinator, zoneDetectorStore, timeProvider, zoneUsageRecorder,
+            ::block, limitWarnings, protectionTest, testRunner::raiseOverlay)
+        testRunner.start(scope)
         scope.launch {
             diagnosticStore.overlayEnabled.collect { enabled -> setDiagnosticOverlay(enabled) }
         }
@@ -160,19 +170,34 @@ class MonitorAccessibilityService : AccessibilityService() {
             // actions du filtre sont des broadcasts protégés, non émissibles par une app tierce.
             ContextCompat.RECEIVER_EXPORTED,
         )
-        recoverForeground()
+        receiverRegistered = true
+        monitorHealth.connected.value = true
+        resumeForegroundMonitoring()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null || !canMonitor()) return
+        if (event == null || !receiverRegistered || !canMonitor()) return
         val eventPackage = event.packageName?.toString()
         protectionTest.event(eventPackage)
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            appMaintenance.onWindowStateChanged(eventPackage, event.className?.toString(), event.windowId)
+        }
         if (eventPackage != null && eventPackage in ProtectedScreenDetector.PROTECTED_PACKAGES) {
             scheduleProtectedScreenCheck(eventPackage)
         }
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+            if (event.windowChanges and FOREGROUND_WINDOW_CHANGES != 0) {
+                recoverForeground(recheckCurrent = false)
+                if (!openingPause.isShowing) zoneEnforcer.onEvent(eventPackage ?: SYSTEM_UI, windowChanged = true)
+            }
+            return
+        }
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            if (eventPackage != null && event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            if (eventPackage != null) {
                 if (!openingPause.isShowing) zoneEnforcer.onEvent(eventPackage, windowChanged = false)
+                if (tracker.current != eventPackage && eventPackage in zoneDetectorStore.detectors.value.packages) {
+                    recoverForeground(recheckCurrent = false)
+                }
             }
             return
         }
@@ -187,28 +212,14 @@ class MonitorAccessibilityService : AccessibilityService() {
             overlayPackages = overlayPackages,
             recheckCurrent = true,
         )
-        when (change) {
-            ForegroundTracker.Change.None -> Unit
-            // Nos propres écrans (dont l'écran de blocage) : rien à surveiller.
-            ForegroundTracker.Change.Self -> {
-                openingPause.onForeground(packageName)
-                recoveryJob?.cancel()
-                watchJob?.cancel()
-                zoneEnforcer.onForegroundChanged()
-            }
-            is ForegroundTracker.Change.App -> {
-                openingPause.onForeground(change.packageName)
-                recoveryJob?.cancel()
-                if (!openingPause.isShowing) zoneEnforcer.recheck(change.packageName)
-                watch(change.packageName)
-            }
-        }
+        if (change != ForegroundTracker.Change.None) recoveryJob?.cancel()
+        follow(change)
         if (change == ForegroundTracker.Change.None && eventPackage != null) {
             if (!openingPause.isShowing) zoneEnforcer.onEvent(eventPackage, windowChanged = true)
             // Certaines variantes d'app n'exposent pas une classe d'activité résoluble.
             // La fenêtre active est alors vérifiée avec les tentatives bornées habituelles.
             if (eventPackage in zoneDetectorStore.detectors.value.packages && tracker.current != eventPackage) {
-                recoverForeground()
+                recoverForeground(recheckCurrent = false)
             }
         }
     }
@@ -217,9 +228,21 @@ class MonitorAccessibilityService : AccessibilityService() {
         getSystemService(PowerManager::class.java).isInteractive &&
             !getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
+    private fun resumeForegroundMonitoring() {
+        recoverForeground()
+        if (foregroundCheckJob?.isActive == true) return
+        foregroundCheckJob = scope.launch {
+            while (isActive) {
+                delay(FOREGROUND_CHECK_INTERVAL_MS)
+                if (canMonitor() && coordinator.blocksEnabledNow()) recoverForeground(recheckCurrent = false)
+            }
+        }
+    }
+
     /** Reprend sur la fenêtre réelle, même si Android ne renvoie pas d'événement d'activité. */
-    private fun recoverForeground() {
-        recoveryJob?.cancel()
+    private fun recoverForeground(recheckCurrent: Boolean = true) {
+        if (recheckCurrent) recoveryJob?.cancel()
+        else if (recoveryJob?.isActive == true) return
         recoveryJob = scope.launch {
             // La fenêtre peut encore être celle du verrouillage, ou être absente pendant l'animation.
             repeat(RECOVERY_ATTEMPTS) {
@@ -227,26 +250,45 @@ class MonitorAccessibilityService : AccessibilityService() {
                     delay(RECOVERY_DELAY_MS)
                     return@repeat
                 }
-                val root = rootInActiveWindow
-                val pkg = root?.packageName?.toString()
-                if (BuildConfig.DEBUG) Log.d(TAG, "recover foreground=$pkg attempt=${it + 1}")
-                if (pkg != null && pkg !in overlayPackages &&
-                    !HomePanels.isHomePanel(pkg, root.className?.toString())
-                ) {
-                    tracker.onWindowStateChanged(pkg, isActivity = true, overlayPackages, recheckCurrent = true)
-                    if (pkg == packageName) {
-                        openingPause.onForeground(pkg)
-                        watchJob?.cancel()
-                        zoneEnforcer.onForegroundChanged()
-                    } else {
-                        openingPause.onForeground(pkg)
-                        zoneEnforcer.recheck(pkg)
-                        watch(pkg)
+                try {
+                    val root = activeApplicationRoot()
+                    val pkg = root?.packageName?.toString()
+                    if (pkg != null && pkg !in overlayPackages && !HomePanels.isHomePanel(pkg, root.className?.toString())) {
+                        val change = tracker.onWindowStateChanged(pkg, isActivity = true, overlayPackages, recheckCurrent)
+                        if (BuildConfig.DEBUG && change != ForegroundTracker.Change.None) {
+                            Log.d(TAG, "recover foreground=$pkg attempt=${it + 1}")
+                        }
+                        follow(change)
                         if (pkg in ProtectedScreenDetector.PROTECTED_PACKAGES) scheduleProtectedScreenCheck(pkg)
+                        return@launch
                     }
-                    return@launch
+                } catch (error: RuntimeException) {
+                    if (error is CancellationException) throw error
+                    Log.w(TAG, "Foreground window temporarily unavailable", error)
                 }
                 delay(RECOVERY_DELAY_MS)
+            }
+        }
+    }
+
+    private fun activeApplicationRoot(): AccessibilityNodeInfo? = rootInActiveWindow?.takeIf {
+        // Une pause d'ouverture a sa propre fenêtre focalisable, distincte de l'activité suivie.
+        val window = it.window
+        window == null || window.type == AccessibilityWindowInfo.TYPE_APPLICATION
+    }
+
+    private fun follow(change: ForegroundTracker.Change) {
+        when (change) {
+            ForegroundTracker.Change.None -> Unit
+            ForegroundTracker.Change.Self -> {
+                openingPause.onForeground(packageName)
+                watchJob?.cancel()
+                zoneEnforcer.onForegroundChanged()
+            }
+            is ForegroundTracker.Change.App -> {
+                openingPause.onForeground(change.packageName)
+                if (!openingPause.isShowing) zoneEnforcer.recheck(change.packageName)
+                watch(change.packageName)
             }
         }
     }
@@ -279,18 +321,31 @@ class MonitorAccessibilityService : AccessibilityService() {
      */
     private fun scheduleProtectedScreenCheck(pkg: String) {
         if (!coordinator.blocksEnabledNow()) return
-        val session = coordinator.runningSession()
-        if (session == null && !appLock.protectsSettingsNow()) return
-        protectedCheckJob?.cancel()
+        if (coordinator.runningSession() == null && !appLock.protectsSettingsNow()) return
+        if (protectedCheckJob?.isActive == true) return
         protectedCheckJob = scope.launch {
             delay(PROTECTED_CHECK_DEBOUNCE_MS)
             if (!canMonitor() || !coordinator.blocksEnabledNow()) return@launch
-            val root = rootInActiveWindow ?: return@launch
-            if (root.packageName?.toString() != pkg) return@launch
-            val labels = setOf(getString(R.string.app_name), getString(R.string.accessibility_service_label))
-            if (ProtectedScreenDetector.shouldClose(pkg, visibleTexts(root), labels, protectionActive = true)) {
-                performGlobalAction(GLOBAL_ACTION_BACK)
-                showProtectedToast(session)
+            try {
+                val root = rootInActiveWindow ?: return@launch
+                if (root.packageName?.toString() != pkg) return@launch
+                if (coordinator.runningSession() == null && appMaintenance.allowsWindow(pkg, root.windowId)) return@launch
+                val labels = setOf(getString(R.string.app_name), getString(R.string.accessibility_service_label))
+                val isProtected = withContext(Dispatchers.Default) {
+                    ProtectedScreenDetector.shouldClose(pkg, visibleTexts(root), labels, protectionActive = true)
+                }
+                if (!isProtected || !canMonitor() || !coordinator.blocksEnabledNow()) return@launch
+                val session = coordinator.runningSession()
+                if (session == null && !appLock.protectsSettingsNow()) return@launch
+                val current = rootInActiveWindow ?: return@launch
+                if (session == null && appMaintenance.allowsWindow(pkg, current.windowId)) return@launch
+                if (current.windowId == root.windowId && current.packageName?.toString() == pkg &&
+                    performGlobalAction(GLOBAL_ACTION_BACK)) {
+                    showProtectedToast(session)
+                }
+            } catch (error: RuntimeException) {
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Protected window temporarily unavailable", error)
             }
         }
     }
@@ -302,9 +357,11 @@ class MonitorAccessibilityService : AccessibilityService() {
         while (queue.isNotEmpty() && visited < MAX_NODES_SCANNED) {
             val node = queue.removeFirst()
             visited++
+            if (!node.isVisibleToUser) continue
             node.text?.let { yield(it.toString()) }
             node.contentDescription?.let { yield(it.toString()) }
-            for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
+            val remaining = MAX_NODES_SCANNED - visited - queue.size
+            for (i in 0 until minOf(node.childCount, remaining)) node.getChild(i)?.let(queue::add)
         }
     }
 
@@ -325,12 +382,19 @@ class MonitorAccessibilityService : AccessibilityService() {
         watchJob?.cancel()
         watchJob = scope.launch {
             while (isActive) {
-                val decision = withContext(Dispatchers.Default) { coordinator.evaluate(pkg) }
+                val decision = try {
+                    withContext(Dispatchers.Default) { coordinator.evaluate(pkg) }
+                } catch (error: RuntimeException) {
+                    if (error is CancellationException) throw error
+                    Log.w(TAG, "App check interrupted; retrying", error)
+                    delay(FOREGROUND_CHECK_INTERVAL_MS)
+                    continue
+                }
                 if (tracker.current != pkg || !canMonitor()) return@launch
                 when (decision) {
                     is Decision.Blocked -> {
-                        block(pkg, decision)
-                        return@launch
+                        if (block(pkg, decision)) return@launch
+                        delay(FOREGROUND_CHECK_INTERVAL_MS)
                     }
                     is Decision.Allowed -> {
                         if (coordinator.isWhitelisted(pkg)) return@launch
@@ -354,24 +418,30 @@ class MonitorAccessibilityService : AccessibilityService() {
      * Affiche l'écran de blocage par-dessus l'app. Pas de GLOBAL_ACTION_HOME ici : l'action est
      * asynchrone et l'accueil recouvrirait l'écran de blocage. C'est l'écran qui renvoie à l'accueil.
      */
-    private fun block(pkg: String, decision: Decision.Blocked) {
-        if (!canMonitor() || !coordinator.blocksEnabledNow() || tracker.current != pkg) return
+    private fun block(pkg: String, decision: Decision.Blocked): Boolean {
+        if (!canMonitor() || !coordinator.blocksEnabledNow() || tracker.current != pkg) return false
+        try {
+            if (activeApplicationRoot()?.packageName?.toString() != pkg) return false
+            // Une app qui enchaîne deux écrans au démarrage peut repasser devant le blocage.
+            startActivity(
+                BlockScreenArgs(pkg, decision.reason, decision.until)
+                    .toIntent(this, BlockActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "Block screen temporarily unavailable", error)
+            return false
+        }
         tracker.reset()
         openingPause.reset()
         zoneEnforcer.onForegroundChanged()
-        // Toujours (ré)afficher l'écran : une app qui enchaîne deux écrans au démarrage
-        // (ex. Messages et sa page de connexion) repasse sinon par-dessus le blocage.
-        startActivity(
-            BlockScreenArgs(pkg, decision.reason, decision.until)
-                .toIntent(this, BlockActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
         // Mais un seul blocage compte dans le journal pour cette ouverture.
         val nowMs = SystemClock.elapsedRealtime()
-        if (pkg == lastBlockedPackage && nowMs - lastBlockedAtMs < DUPLICATE_BLOCK_WINDOW_MS) return
+        if (pkg == lastBlockedPackage && nowMs - lastBlockedAtMs < DUPLICATE_BLOCK_WINDOW_MS) return true
         lastBlockedPackage = pkg
         lastBlockedAtMs = nowMs
         scope.launch(Dispatchers.Default) { coordinator.recordBlock(pkg, decision) }
+        return true
     }
 
     /** Bandeau du mode diagnostic : zone détectée en direct + bouton « Capturer ». */
@@ -399,14 +469,26 @@ class MonitorAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    override fun onUnbind(intent: Intent?): Boolean {
+        stopMonitoring()
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
-        monitorHealth.connected.value = false
-        openingPause.reset()
-        zoneEnforcer.onForegroundChanged()
-        zoneEnforcer.overlay?.hide()
-        unregisterReceiver(screenReceiver)
-        scope.cancel()
+        stopMonitoring()
         super.onDestroy()
+    }
+
+    private fun stopMonitoring() {
+        monitorHealth.connected.value = false
+        if (receiverRegistered) {
+            receiverRegistered = false
+            unregisterReceiver(screenReceiver)
+            openingPause.reset()
+            zoneEnforcer.onForegroundChanged()
+            zoneEnforcer.overlay?.hide()
+        }
+        scope.cancel()
     }
 
     private companion object {
@@ -418,5 +500,7 @@ class MonitorAccessibilityService : AccessibilityService() {
         const val MAX_NODES_SCANNED = 500
         const val RECOVERY_ATTEMPTS = 8
         const val RECOVERY_DELAY_MS = 250L
+        const val FOREGROUND_CHECK_INTERVAL_MS = 2_000L
+        const val FOREGROUND_WINDOW_CHANGES = AccessibilityEvent.WINDOWS_CHANGE_ACTIVE or AccessibilityEvent.WINDOWS_CHANGE_FOCUSED
     }
 }

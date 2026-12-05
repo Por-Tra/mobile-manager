@@ -64,9 +64,16 @@ class InstagramFeedShield(
     }
 
     fun clear() {
-        view?.let(manager::removeView)
+        val previous = view
         view = null
         bounds = null
+        if (previous != null) {
+            try {
+                manager.removeView(previous)
+            } catch (_: IllegalArgumentException) {
+                // Android peut avoir déjà détaché les fenêtres du service.
+            }
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")

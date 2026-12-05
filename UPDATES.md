@@ -6,15 +6,19 @@ La distribution stable utilise des tags sémantiques et un asset signé `app-rel
 
 Le parcours est : rechercher → télécharger → installer → confirmation Android. Si nécessaire, Android demande d'autoriser Mobile Manager à installer des applications ; revenir ensuite et toucher Installer. Aucune désinstallation n'est nécessaire : profils, préférences et historique restent en place. Une installation totalement silencieuse n'est pas garantie par Android pour une application personnelle ordinaire.
 
-Après une mise à jour depuis une version sans modes, choisir explicitement Libre, Semi-libre ou Restreint sur l'accueil ou dans Réglages. Aucun mode avec blocages n'est imposé : tant que ce choix n'est pas confirmé, les blocages sont désactivés. Les règles et profils antérieurs sont conservés ; choisir Restreint réapplique leur comportement habituel. En Semi-libre sans code du proche, les mises à jour comme les réglages protégés exigent d'abord une demande d'attente puis un déverrouillage ; avec un code, celui-ci reste nécessaire.
+Après une mise à jour depuis une version sans modes, choisir explicitement Libre, Semi-libre ou Restreint sur l'accueil ou dans Réglages. Les blocages restent désactivés jusqu’à ce choix. Une mise à jour en place reprend les valeurs déjà enregistrées, notamment le mode, la langue, les profils et le code du proche. En Semi-libre sans code du proche, les opérations de maintenance exigent le délai de déverrouillage habituel.
 
-Les mises à jour sont indisponibles pendant une session stricte ou lorsque le code du proche est verrouillé : le service protège aussi les écrans de l'installateur dans ces situations.
+Depuis la 0.5.1, le code du proche peut rester verrouillé pendant une mise à jour ou une désinstallation lancée dans l’app. Une session stricte suspend ces opérations. Un appareil sur une version antérieure qui exige encore le code peut installer directement l’APK signé 0.5.1 depuis la Release GitHub, avec la confirmation d’Android.
 
 La version locale remplace le passage automatique des Reels par un écran qui couvre tout le fil recommandé Instagram, photos comprises, lorsque la règle Reels bloque ou que son quota est atteint. La navigation et les messages restent accessibles. Le bouton « Voir les comptes suivis » ouvre le fil natif « Suivi(e) »/« Following », qui reste disponible, vidéos intégrées comprises ; le lecteur Reels plein écran conserve le blocage habituel. Aucun schéma ni autorisation supplémentaire, aucune collecte d’abonnements. Les détecteurs personnalisés restent prioritaires pour la détection des zones ; leurs anciens champs de défilement sont encore pris en charge. La couverture du fil recommandé s’applique tant qu’une zone `reels` existe dans ces détecteurs. Le masque ne garantit pas l’arrêt du son.
 
+## Version 0.5.1 — stable
+
+Tag `v0.5.1`, code Android `5001`. Mise à jour en place avec reprise des réglages locaux. Mise à jour et désinstallation lancées dans Mobile Manager disponibles avec le code du proche verrouillé, hors session stricte. Première confirmation dans Mobile Manager avant la confirmation Android pour la désinstallation. Surveillance et détection Reels/Shorts accélérées depuis la bêta.
+
 ## Version 0.5.0 — BETA (21 novembre 2026)
 
-Tag `v0.5.0`, code Android `5000`, publication GitHub marquée **Pre-release / BETA**, sans remplacer la dernière stable `v0.4.1`. Le statut bêta est porté par GitHub ; la version affichée dans Android reste `0.5.0`. Le workflow signé existant est conservé. La recherche de mise à jour intégrée utilise le canal stable et ne propose donc pas cette bêta : les testeurs téléchargent volontairement `app-release.apk` depuis sa page GitHub et confirment la mise à jour Android, sans désinstaller l’app. Toute distribution suivante doit dépasser le code `5000` ; une future stable `0.5.1` / `5001` pourra ainsi être proposée aux testeurs.
+Tag `v0.5.0`, code Android `5000`, publication GitHub marquée **Pre-release / BETA**. La recherche de mise à jour intégrée utilise le canal stable et exclut cette bêta. Les préversions s’installent explicitement depuis leur page GitHub avec une confirmation Android.
 
 Nouveau test guidé : **Réglages › Protection › Tester l’anti-scroll**. Choix de l’app et de la zone, observation locale de 60 s maximum, réapplication des options du service et repli de lecture borné lorsque les identifiants sont disponibles. Le bilan distingue service déconnecté ou muet, écran inaccessible, zone inconnue, zone autorisée, entrée masquée et action de protection. Confirmation visuelle nécessaire ; une entrée masquée ne valide pas le lecteur. Bilan technique copiable sans contenu d’écran ni envoi automatique. Vérification proposée pendant l’onboarding et après installation/mise à jour ; les autorisations réinitialisées doivent être réactivées par l’utilisateur.
 
@@ -32,7 +36,7 @@ La publication GitHub est déclenchée explicitement à la demande de l’utilis
 
 ## Désinstallation volontaire
 
-Réglages › Avancé › Désinstaller l'application ouvre la confirmation de désinstallation Android. Ce parcours est distinct des mises à jour et exige l'autorisation de modifier les réglages ; il est indisponible pendant une session stricte. Le bouton retire d'abord notre administration de l'appareil si elle est active. Annuler la confirmation conserve l'application et ses données, mais ne réactive pas cette administration automatiquement. Confirmer supprime l'application et ses données locales. Le message de départ rappelle que le temps de l'utilisateur est précieux. Aucun écran de désinstallation d'une autre application n'est ouvert par ce bouton.
+Réglages › Avancé › Désinstaller l’application ouvre d’abord une confirmation dans Mobile Manager et affiche « Votre temps vous appartient. Votre téléphone n’en décide pas. ». Continuer retire l’administration de Mobile Manager si elle est active et ouvre la confirmation Android. Annuler sur Android conserve l’application et ses données ; l’administration peut être réactivée dans les autorisations. Une confirmation définitive supprime l’application et ses données locales. Le parcours est disponible avec le code du proche verrouillé, hors session stricte.
 
 ## Première configuration GitHub
 
@@ -51,9 +55,13 @@ Publier une Release avec un tag stable `v0.2.1`, par exemple. Le workflow `andro
 
 Le workflow installe `platform-tools` explicitement : le paquet historique `tools` n'est plus disponible. Après correction d'un échec CI, utiliser Actions › Signed Android release › Run workflow depuis `main`, avec `release_tag` égal au tag existant. Le code compilé provient de ce tag ; le workflow de relance provient de `main`. Il n'est pas nécessaire de déplacer le tag ou de recréer la Release.
 
-La version doit augmenter. Le code Android est calculé ainsi : `major × 1 000 000 + minor × 1 000 + patch`, avec minor et patch entre 0 et 999. La préversion BETA courante est `v0.5.0`, code `5000`. La dernière stable reste `v0.4.1` / `4001`, après `v0.3.5` / `3005` et les tests locaux `0.4.0` / `4000`. Toute prochaine distribution doit avoir un code supérieur à `5000`.
+La version doit augmenter. Le code Android est calculé ainsi : `major × 1 000 000 + minor × 1 000 + patch`, avec minor et patch entre 0 et 999. La stable `v0.5.1` utilise le code `5001` et succède à la bêta `v0.5.0` / `5000` et à la stable `v0.4.1` / `4001`.
 
 ## Contrôles avant installation
+
+Le test guidé signale aussi les applications suspendues par Android, notamment lorsqu’un minuteur du Bien-être numérique est épuisé. Vérifier ce réglage sur le téléphone pour rendre la cible accessible au test. Pendant un essai Instagram, le bouton « Bilan » reste disponible au-dessus du masque du fil recommandé.
+
+La version locale vérifie aussi la fenêtre d’activité en mode protégé quand Android omet un événement, et accélère le contrôle des Reels et Shorts. La reprise dépend toujours de la connexion du service d’accessibilité gérée par Android.
 
 Après installation ou mise à jour, au prochain lancement, le Menu propose une vérification de protection (identifiée par le code de version et la date de mise à jour Android). Ouvrir **Réglages › Protection › Tester l’anti-scroll**, contrôler les autorisations réellement présentes, puis choisir Instagram/YouTube (ou une app à détecteurs personnalisés) et la zone. Le test dure au plus 60 s et ne lève aucune restriction. Les droits peuvent devoir être réactivés manuellement ; l’app ne peut pas les accorder. Un service « connecté » peut être muet : le bilan vérifie aussi les événements reçus. Une action acceptée par Android doit être confirmée visuellement par le testeur. Le bouton **Copier le bilan technique** fournit versions, téléphone/Android, statuts et preuves agrégées, sans contenu d’écran. Rien n’est transmis automatiquement. Les preuves disparaissent avec le processus ; la cible et la prise de connaissance de cette installation sont conservées localement.
 
@@ -71,7 +79,7 @@ Définir `ANDROID_KEYSTORE_PATH` (chemin absolu), `ANDROID_KEYSTORE_PASSWORD`, `
 
 ```powershell
 $env:JAVA_HOME = 'C:/Program Files/Android/Android Studio/jbr'
-./gradlew.bat :core:domain:test :app:lintRelease :app:assembleRelease '-PreleaseVersionName=0.5.0' '-PreleaseVersionCode=5000'
+./gradlew.bat :core:domain:test :app:lintRelease :app:assembleRelease '-PreleaseVersionName=0.5.1' '-PreleaseVersionCode=5001'
 ```
 
 Sans configuration de signature, le build release local produit un APK non signé, qui ne doit pas être publié comme mise à jour. Aucune clé ni Release n'a été créée automatiquement dans le dépôt distant.

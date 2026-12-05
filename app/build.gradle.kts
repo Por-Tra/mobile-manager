@@ -16,8 +16,8 @@ android {
         applicationId = "com.lucas.mobilemanager"
         minSdk = 29
         targetSdk = 37
-        versionCode = providers.gradleProperty("releaseVersionCode").orElse("5000").get().toInt()
-        versionName = providers.gradleProperty("releaseVersionName").orElse("0.5.0").get()
+        versionCode = providers.gradleProperty("releaseVersionCode").orElse("5001").get().toInt()
+        versionName = providers.gradleProperty("releaseVersionName").orElse("0.5.1").get()
     }
 
     signingConfigs {

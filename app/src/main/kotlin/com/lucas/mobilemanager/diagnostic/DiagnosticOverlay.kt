@@ -78,15 +78,22 @@ class DiagnosticOverlay(
         }
     }
 
-    fun hide() {
+    fun hide(immediately: Boolean = false) {
         if (!shown) return
         try {
-            windowManager.removeView(root)
+            if (immediately) windowManager.removeViewImmediate(root) else windowManager.removeView(root)
         } catch (_: IllegalArgumentException) {
             // La fenêtre peut déjà avoir été détachée à l'arrêt du service.
         } finally {
             shown = false
         }
+    }
+
+    fun bringToFront() {
+        if (!shown) return
+        // Les fenêtres du même type sont empilées dans l’ordre où elles sont ajoutées.
+        hide(immediately = true)
+        show()
     }
 
     fun update(text: String) {

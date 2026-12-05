@@ -1,5 +1,6 @@
 package com.lucas.mobilemanager.ui.settings
 
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lucas.mobilemanager.domain.model.Profile
@@ -12,6 +13,7 @@ import com.lucas.mobilemanager.domain.rules.Target
 import com.lucas.mobilemanager.domain.time.TimeProvider
 import com.lucas.mobilemanager.lock.AppLock
 import com.lucas.mobilemanager.lock.LockStatus
+import com.lucas.mobilemanager.maintenance.AppMaintenance
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Duration
 import java.time.LocalTime
@@ -31,6 +33,7 @@ class SettingsViewModel @Inject constructor(
     private val appLock: AppLock,
     private val preferencesRepository: com.lucas.mobilemanager.domain.repository.UserPreferencesRepository,
     private val installedApps: com.lucas.mobilemanager.apps.InstalledApps,
+    private val maintenance: AppMaintenance,
     val permissionChecker: com.lucas.mobilemanager.permissions.PermissionChecker,
     monitorHealth: com.lucas.mobilemanager.diagnostic.MonitorHealth,
 ) : ViewModel() {
@@ -64,7 +67,13 @@ class SettingsViewModel @Inject constructor(
     private suspend fun canEdit(): Boolean =
         strictSessionRepository.current()?.isRunning(timeProvider.now()) != true && appLock.canModifyNow()
 
-    suspend fun canUninstall(): Boolean = canEdit()
+    suspend fun canUninstall(): Boolean = maintenance.isAllowed()
+
+    suspend fun openUninstaller(intent: Intent, open: (Intent) -> Unit): Boolean {
+        if (!canUninstall()) return false
+        maintenance.launch(intent, open)
+        return true
+    }
 
     val lockStatus: StateFlow<LockStatus?> = appLock.status.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

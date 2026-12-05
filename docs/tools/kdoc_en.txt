@@ -758,9 +758,9 @@ Contenu identique aux vérifications précédentes : on espace les suivantes (d�
 Content identical to the previous checks: the next ones are spaced out (feed scrolling).
 
 @@ fr
-Changement de fenêtre ou de contenu. Les rafales sont regroupées : une vérification toutes les 400 ms, espacées jusqu'à 1,2 s tant que l'écran ne change pas (zone, boutons).
+Un changement de fenêtre avance la prochaine lecture. Une lecture déjà en cours se termine avant la suivante, même si Android envoie de nouveaux événements entre-temps.
 @@ en
-Window or content change. Bursts are grouped: one check every 400 ms, spaced up to 1.2 s while the screen does not change (zone, buttons).
+A window change brings the next check forward. A check already in progress finishes before the next one starts, even if Android sends more events in the meantime.
 
 @@ fr
 Une autre app (ou Mobile Manager) est passée au premier plan, ou l'écran s'est éteint.

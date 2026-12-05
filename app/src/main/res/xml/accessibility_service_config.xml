@@ -2,13 +2,13 @@
 <!--
     typeWindowContentChanged : nécessaire pour repérer les écrans protégés des Paramètres et les zones
     (Reels, Shorts) ; le service ignore immédiatement les événements des autres apps.
-    notificationTimeout : regroupe les événements de contenu d'une même fenêtre (250 ms) pendant
-    un défilement, sans retarder sensiblement la sortie d'une zone.
+    Les changements de fenêtre et de sélection relancent aussi la détection. Android regroupe
+    brièvement les événements similaires (60 ms) ; le service borne la fréquence de lecture.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeWindowsChanged|typeViewSelected"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:description="@string/accessibility_service_description"
-    android:notificationTimeout="250" />
+    android:notificationTimeout="60" />

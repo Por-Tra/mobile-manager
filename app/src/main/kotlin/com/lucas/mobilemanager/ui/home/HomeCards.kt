@@ -39,8 +39,9 @@ internal fun TodayCard(summary: DashboardSummary, onOpen: () -> Unit) {
 }
 
 @Composable
-internal fun StatusCard(permissions: OnboardingState, blocksEnabled: Boolean, onOpenPermissions: () -> Unit) {
-    val ready = permissions.canMonitor
+internal fun StatusCard(permissions: OnboardingState, blocksEnabled: Boolean, monitorConnected: Boolean, onOpenPermissions: () -> Unit) {
+    val disconnected = blocksEnabled && !monitorConnected
+    val ready = permissions.canMonitor && !disconnected
     // Permissions manquantes : couleur neutre, pas d'alerte rouge.
     val container = if (ready) {
         MaterialTheme.colorScheme.primaryContainer
@@ -62,13 +63,22 @@ internal fun StatusCard(permissions: OnboardingState, blocksEnabled: Boolean, on
                 Modifier.fillMaxWidth().height(84.dp),
             )
             Text(
-                stringResource(if (!blocksEnabled) R.string.mode_free_status else if (ready) R.string.home_status_ready else R.string.home_status_incomplete),
+                stringResource(when {
+                    !blocksEnabled -> R.string.mode_free_status
+                    disconnected -> R.string.protection_service_disconnected
+                    ready -> R.string.home_status_ready
+                    else -> R.string.home_status_incomplete
+                }),
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(Modifier.padding(2.dp))
             Text(
                 stringResource(
-                    if (!blocksEnabled) R.string.mode_free_status_body else if (ready) R.string.home_status_ready_body else R.string.home_status_incomplete_body,
+                    when {
+                        !blocksEnabled -> R.string.mode_free_status_body
+                        ready -> R.string.home_status_ready_body
+                        else -> R.string.home_status_incomplete_body
+                    },
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )

@@ -88,7 +88,8 @@ zone decisions and escalates to the block screen when leaving a zone fails three
   while the app stays in front. Screen off cancels app and zone checks, removes masks and forgets the foreground app.
   <code>USER_PRESENT</code> resumes both checks after unlocking; <code>SCREEN_ON</code> does so when there is no lock screen.
   Service connection also recovers from the actual active window, with up to eight attempts 250 ms apart if the window is
-  missing or belongs to a system overlay. Checks do not run while the screen is off or locked.</li>
+  missing or belongs to a system overlay. While connected in a protected mode, the service also checks the foreground activity
+  every two seconds to recover from missed events. Checks do not run while the screen is off or locked.</li>
 </ol>
 <div class="alert important"><p class="alert-title">Important</p><p>No <code>GLOBAL_ACTION_HOME</code> is sent before the block
 screen: the action is asynchronous and the home screen ended up above the block screen. {{BlockActivity}} itself returns to the

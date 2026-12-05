@@ -51,6 +51,7 @@ fun SettingsScreen(
     var section by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     val sessionRunning by viewModel.sessionRunning.collectAsStateWithLifecycle()
     val lockStatus by viewModel.lockStatus.collectAsStateWithLifecycle()
+    val maintenanceEnabled = !sessionRunning && lockStatus?.canMaintainApp == true
     Scaffold(topBar = { com.lucas.mobilemanager.ui.components.PageTopBar(stringResource(R.string.settings_title)) }) { padding ->
         Column(Modifier.padding(padding)) {
             androidx.compose.material3.SecondaryTabRow(selectedTabIndex = section, containerColor = MaterialTheme.colorScheme.background) {
@@ -85,7 +86,7 @@ fun SettingsScreen(
                         1 -> {
                             com.lucas.mobilemanager.ui.components.PageIntro(stringResource(R.string.settings_application_heading), stringResource(R.string.settings_application_intro), com.lucas.mobilemanager.ui.components.SceneKind.BALANCE)
                             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) { LanguagePreference() }
-                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) { UpdatePreference(enabled = !sessionRunning && lockStatus?.canModify == true) }
+                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) { UpdatePreference(enabled = maintenanceEnabled) }
                         }
                         2 -> {
                             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
@@ -98,7 +99,7 @@ fun SettingsScreen(
                                 )
                             }
                             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                                UninstallPreference(enabled = !sessionRunning && lockStatus?.canModify == true, viewModel = viewModel)
+                                UninstallPreference(enabled = maintenanceEnabled, viewModel = viewModel)
                             }
                             if (BuildConfig.DEBUG) DebugTools(
                                 lockedReason = when {

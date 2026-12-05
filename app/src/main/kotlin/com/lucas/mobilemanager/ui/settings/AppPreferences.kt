@@ -2,9 +2,6 @@ package com.lucas.mobilemanager.ui.settings
 
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lucas.mobilemanager.R
@@ -110,15 +106,7 @@ fun UpdatePreference(enabled: Boolean, viewModel: UpdateViewModel = hiltViewMode
             onClick = {
                 when (val value = state) {
                     is UpdateState.Available -> viewModel.download(value.release)
-                    is UpdateState.Ready -> viewModel.install { file ->
-                        if (!context.packageManager.canRequestPackageInstalls()) {
-                            context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
-                        } else {
-                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
-                            context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                        }
-                    }
+                    is UpdateState.Ready -> viewModel.install(context::startActivity)
                     else -> viewModel.check()
                 }
             },

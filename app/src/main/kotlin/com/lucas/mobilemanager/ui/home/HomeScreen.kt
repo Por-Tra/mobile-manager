@@ -32,6 +32,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
+    val monitorConnected by viewModel.monitorConnected.collectAsStateWithLifecycle()
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     val globalRules by viewModel.globalRules.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
@@ -61,7 +62,7 @@ fun HomeScreen(
             }
             item { Text(stringResource(R.string.home_active_heading), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
             item { ModeCard() }
-            item { StatusCard(permissions, blocksEnabled, onOpenPermissions) }
+            item { StatusCard(permissions, blocksEnabled, monitorConnected, onOpenPermissions) }
             // A scheduled profile is only enforcing when the selected mode enables blocks.
             if (blocksEnabled) {
                 items(profiles.filter { it.activeNow }, key = { it.profile.id }) { item ->

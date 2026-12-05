@@ -9,15 +9,15 @@ service recognises the zone on screen, leaves it, and hides the button that lead
 
 <h2 id="pipeline">Pipeline</h2>
 <ol>
-  <li>A window or content event arrives for an app that has detectors ({{ZoneEnforcer.onEvent}}). Bursts are grouped: a check runs
-  400 ms later, then every 800 ms and 1.2 s while the screen does not change (same zone, same nodes); any window change resets the
-  interval to 400 ms.</li>
+  <li>A window change schedules a check after 60 ms, and content events schedule one after 140–550 ms depending on screen stability
+  ({{ZoneEnforcer.onEvent}}). Checks run one at a time and start at least 140 ms apart. In protected modes, foreground apps with
+  detectors also receive a fallback check after two seconds without an event.</li>
   <li>The screen is captured into a list of {{UiNode}} (identifier, text, description, selected, clickable, visible).
   {{AccessibilitySnapshot}} skips invisible nodes and their subtrees.</li>
   <li>{{ZoneMatcher.detect}} returns the first zone whose signals match ({{ZoneMatch}}).</li>
   <li>Time spent in the zone since the previous check is credited ({{ZoneUsageRecorder}}), then
   {{EnforcementCoordinator.evaluateZone}} asks the {{RuleEngine}} for a decision that includes that time.</li>
-  <li>Allowed: the enforcer checks again within 5 s, or exactly when the quota runs out. Blocked: it runs one exit action
+  <li>Allowed: the enforcer schedules another check within 5 s and accounts for any remaining quota. Blocked: it runs one exit action
   ({{ZoneExitPlanner}}), shows a short message (“Reels masqués” or “Quota de Reels atteint pour aujourd’hui (50 min)”) and logs
   <code>ZONE_REDIRECTED</code>.</li>
   <li>In both cases the entry points of every inaccessible zone of the app are masked ({{EntryPointMask}}).</li>

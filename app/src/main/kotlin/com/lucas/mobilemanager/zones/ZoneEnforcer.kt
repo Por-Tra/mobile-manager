@@ -24,13 +24,16 @@ import com.lucas.mobilemanager.domain.zones.ZoneMatch
 import com.lucas.mobilemanager.domain.zones.ZoneMatcher
 import com.lucas.mobilemanager.enforcement.EnforcementCoordinator
 import com.lucas.mobilemanager.ui.format.Formats
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 
 /**
@@ -50,14 +53,16 @@ class ZoneEnforcer(
     private val onEscalate: (packageName: String, decision: Decision.Blocked) -> Unit,
     private val limitWarnings: com.lucas.mobilemanager.enforcement.LimitWarningNotifier,
     private val protectionTest: com.lucas.mobilemanager.diagnostic.ProtectionTestStore,
+    private val onFeedShieldShown: () -> Unit,
 ) {
     /** Bandeau du mode diagnostic, s'il est affiché. */
     var overlay: DiagnosticOverlay? = null
 
     private var checkJob: Job? = null
     private var foregroundPackage: String? = null
-    /** Vérification périodique tant qu'une zone permise est à l'écran (une vidéo ne génère pas d'événement). */
-    private var tickJob: Job? = null
+    private val wakeCheck = Channel<Unit>(Channel.CONFLATED)
+    private var nextCheckAt: Long? = null
+    private var lastCheckStartedAt: Long? = null
     private val throttles = HashMap<String, ZoneExitThrottle>()
     private var lastToastAtMs = 0L
     private val labels = HashMap<String, String>()
@@ -76,33 +81,66 @@ class ZoneEnforcer(
     private var unchangedChecks = 0
 
     /**
-     * Changement de fenêtre ou de contenu. Les rafales sont regroupées : une vérification toutes
-     * les 400 ms, espacées jusqu'à 1,2 s tant que l'écran ne change pas (zone, boutons).
+     * Un changement de fenêtre avance la prochaine lecture. Une lecture déjà en cours se termine
+     * avant la suivante, même si Android envoie de nouveaux événements entre-temps.
      */
     fun onEvent(packageName: String, windowChanged: Boolean) {
         if (foregroundPackage == null) return
         val watched = packageName in detectorStore.detectors.value.packages
         // Un masque affiché doit disparaître si une autre fenêtre (volet…) passe devant.
         if (!watched && overlay == null && !maskShown && !feedShield.isShown) return
-        if (windowChanged) unchangedChecks = 0
-        if (checkJob?.isActive == true) return
         val interval = when {
+            windowChanged -> WINDOW_CHECK_DELAY_MS
             unchangedChecks >= SLOWEST_AFTER -> SLOWEST_CHECK_DELAY_MS
             unchangedChecks >= SLOWER_AFTER -> SLOWER_CHECK_DELAY_MS
             else -> CHECK_DELAY_MS
         }
+        if (windowChanged) unchangedChecks = 0
+        requestCheck(interval)
+        if (checkJob?.isActive == true) return
         checkJob = scope.launch {
-            delay(interval)
-            check()
+            while (isActive) {
+                val next = nextCheckAt
+                if (next == null) {
+                    wakeCheck.receive()
+                    continue
+                }
+                val delayMs = next - SystemClock.elapsedRealtime()
+                if (delayMs > 0) {
+                    withTimeoutOrNull(delayMs) { wakeCheck.receive() }
+                    continue
+                }
+                nextCheckAt = null
+                lastCheckStartedAt = SystemClock.elapsedRealtime()
+                try {
+                    check()
+                } catch (error: RuntimeException) {
+                    if (error is CancellationException) throw error
+                    Log.w(TAG, "Zone check interrupted; retrying", error)
+                    requestCheck(IDLE_CHECK_DELAY_MS)
+                }
+                if (foregroundPackage in detectorStore.detectors.value.packages && coordinator.blocksEnabledNow()) {
+                    requestCheck(IDLE_CHECK_DELAY_MS)
+                }
+            }
         }
+    }
+
+    private fun requestCheck(delayMs: Long) {
+        val now = SystemClock.elapsedRealtime()
+        val due = maxOf(now + delayMs, lastCheckStartedAt?.plus(MIN_CHECK_GAP_MS) ?: now)
+        if (nextCheckAt?.let { it <= due } == true) return
+        nextCheckAt = due
+        wakeCheck.trySend(Unit)
     }
 
     /** Une autre app (ou Mobile Manager) est passée au premier plan, ou l'écran s'est éteint. */
     fun onForegroundChanged() {
         foregroundPackage = null
         checkJob?.cancel()
+        nextCheckAt = null
+        lastCheckStartedAt = null
         hideMask()
-        tickJob?.cancel()
         followingJob?.cancel()
         zoneDecisions.clear()
         lastSignature = null
@@ -116,8 +154,6 @@ class ZoneEnforcer(
         if (foregroundPackage != packageName) {
             onForegroundChanged()
         } else {
-            checkJob?.cancel()
-            tickJob?.cancel()
             zoneDecisions.clear()
             lastSignature = null
             unchangedChecks = 0
@@ -159,7 +195,7 @@ class ZoneEnforcer(
                 } else targeted
             }
         }
-        if (foregroundPackage != pkg) return
+        if (!isCurrentWindow(root)) return
         val match = if (watched) ZoneMatcher.detect(detectors, pkg, snapshot.nodes) else null
         protectionTest.snapshot(pkg, snapshot.nodes.size, snapshot.nodes.count { it.viewId != null }, match?.zone?.id)
         if (pkg in fullTreePackages) protectionTest.fallback(pkg)
@@ -179,12 +215,12 @@ class ZoneEnforcer(
         // le quota est jugé sur l'usage à jour.
         usageRecorder.onSnapshot(pkg, match?.zone?.id)
         val decision = match?.let { zoneDecision(pkg, it.zone.id, fresh = true) }
+        if (!isCurrentWindow(root)) return
         if (match != null) protectionTest.detection(pkg, match.zone.id, blocked = decision is Decision.Blocked)
-        updateMask(pkg, detectors.zonesFor(pkg), snapshot)
-        if (updateFeedShield(pkg, snapshot)) return
+        updateMask(root, pkg, detectors.zonesFor(pkg), snapshot)
+        if (updateFeedShield(root, pkg, snapshot) || !isCurrentWindow(root)) return
         if (match == null || decision == null) {
             throttle.onZoneLeft()
-            if (tickJob != currentCoroutineContext()[Job]) tickJob?.cancel()
             return
         }
 
@@ -196,15 +232,11 @@ class ZoneEnforcer(
             return
         }
         decision as Decision.Blocked
-        if (tickJob != currentCoroutineContext()[Job]) tickJob?.cancel()
         usageRecorder.onSnapshot(pkg, null) // zone inaccessible : plus rien à compter
+        if (!isCurrentWindow(root)) return
 
         when (throttle.onZoneDetected(now)) {
-            ZoneExitThrottle.Action.WAIT -> {
-                if (ZoneExitPlanner.plan(match.zone, snapshot.nodes) is ExitStep.ScrollForward) {
-                    scheduleTick(Duration.ofSeconds(1))
-                }
-            }
+            ZoneExitThrottle.Action.WAIT -> scheduleTick(Duration.ofSeconds(1))
             ZoneExitThrottle.Action.EXIT -> {
                 val step = ZoneExitPlanner.plan(match.zone, snapshot.nodes, throttle.attempts - 1)
                 val accepted = exit(step, snapshot.infos)
@@ -213,8 +245,8 @@ class ZoneEnforcer(
                 withContext(Dispatchers.Default) { coordinator.recordZoneRedirect(pkg, match.zone.id) }
                 if (step is ExitStep.ScrollForward) {
                     if (accepted) throttle.onExitProgress()
-                    scheduleTick(Duration.ofSeconds(1))
                 }
+                scheduleTick(Duration.ofSeconds(1))
             }
             ZoneExitThrottle.Action.ESCALATE -> {
                 throttle.onZoneLeft()
@@ -224,17 +256,13 @@ class ZoneEnforcer(
     }
 
     private fun scheduleTick(remaining: Duration?) {
-        val delayMs = (remaining?.toMillis() ?: TICK_MS).coerceIn(MIN_TICK_MS, TICK_MS)
-        tickJob?.cancel()
-        tickJob = scope.launch {
-            delay(delayMs)
-            try {
-                check()
-            } finally {
-                if (tickJob == currentCoroutineContext()[Job]) tickJob = null
-            }
-        }
+        requestCheck((remaining?.toMillis() ?: TICK_MS).coerceIn(MIN_TICK_MS, TICK_MS))
     }
+
+    private fun isCurrentWindow(root: AccessibilityNodeInfo): Boolean =
+        root.packageName?.toString() == foregroundPackage && service.rootInActiveWindow?.let {
+            it.windowId == root.windowId && it.packageName == root.packageName
+        } == true
 
     /** Décision du moteur pour une zone ; réutilisée quelques secondes sauf si [fresh]. */
     private suspend fun zoneDecision(pkg: String, zone: String, fresh: Boolean = false): Decision {
@@ -246,13 +274,14 @@ class ZoneEnforcer(
     }
 
     /** Masque les points d'entrée visibles des zones inaccessibles maintenant. */
-    private suspend fun updateMask(pkg: String, zones: List<ZoneDefinition>, snapshot: AccessibilitySnapshot) {
+    private suspend fun updateMask(root: AccessibilityNodeInfo, pkg: String, zones: List<ZoneDefinition>, snapshot: AccessibilitySnapshot) {
         val entries = zones.filter { it.hide.isNotEmpty() && zoneDecision(pkg, it.id) is Decision.Blocked }
             .flatMap { zone -> ZoneMatcher.entryPoints(zone, snapshot.nodes).map { index ->
                 Triple(zone.id, Rect().apply { snapshot.infos[index].getBoundsInScreen(this) }, zone.hideColor)
             } }
             .filter { !it.second.isEmpty }
         val rects = entries.map { it.second to it.third }
+        if (!isCurrentWindow(root)) return
         mask.show(rects)
         maskShown = rects.isNotEmpty()
         entries.forEach { protectionTest.entryMask(pkg, it.first) }
@@ -264,7 +293,7 @@ class ZoneEnforcer(
         maskShown = false
     }
 
-    private suspend fun updateFeedShield(pkg: String, snapshot: AccessibilitySnapshot): Boolean {
+    private suspend fun updateFeedShield(root: AccessibilityNodeInfo, pkg: String, snapshot: AccessibilitySnapshot): Boolean {
         val isHome = pkg == InstagramFeedPolicy.PACKAGE &&
             InstagramFeedPolicy.classify(snapshot.nodes) == InstagramFeedPolicy.Surface.RECOMMENDED
         val hasReels = detectorStore.detectors.value.zonesFor(pkg).any { it.id == "reels" }
@@ -272,7 +301,7 @@ class ZoneEnforcer(
             feedShield.clear()
             return false
         }
-        if (foregroundPackage != pkg) return true
+        if (!isCurrentWindow(root)) return true
         fun bounds(id: String): Rect? {
             val index = snapshot.nodes.indexOfFirst { it.viewId == "$pkg:id/$id" }
             return if (index >= 0) Rect().apply { snapshot.infos[index].getBoundsInScreen(this) } else null
@@ -286,10 +315,10 @@ class ZoneEnforcer(
         usageRecorder.onSnapshot(pkg, null)
         throttles[pkg]?.onZoneLeft()
         if (!wasShown && feedShield.isShown) {
+            onFeedShieldShown()
             if (BuildConfig.DEBUG) Log.d(TAG, "Instagram recommended feed shield shown")
             withContext(Dispatchers.Default) { coordinator.recordZoneRedirect(pkg, "reels") }
         }
-        scheduleTick(null)
         return true
     }
 
@@ -375,9 +404,12 @@ class ZoneEnforcer(
 
     private companion object {
         const val TAG = "MobileManager"
-        const val CHECK_DELAY_MS = 400L
-        const val SLOWER_CHECK_DELAY_MS = 800L
-        const val SLOWEST_CHECK_DELAY_MS = 1_200L
+        const val WINDOW_CHECK_DELAY_MS = 60L
+        const val CHECK_DELAY_MS = 140L
+        const val SLOWER_CHECK_DELAY_MS = 280L
+        const val SLOWEST_CHECK_DELAY_MS = 550L
+        const val MIN_CHECK_GAP_MS = 140L
+        const val IDLE_CHECK_DELAY_MS = 2_000L
         const val SLOWER_AFTER = 5
         const val SLOWEST_AFTER = 10
         const val DECISION_TTL_MS = 5_000L

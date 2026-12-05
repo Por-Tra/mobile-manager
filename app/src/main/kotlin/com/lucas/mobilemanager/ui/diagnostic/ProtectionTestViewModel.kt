@@ -1,6 +1,7 @@
 package com.lucas.mobilemanager.ui.diagnostic
 
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lucas.mobilemanager.R
@@ -47,7 +48,7 @@ class ProtectionTestViewModel @Inject constructor(
     val targets = detectors.detectors.map { file ->
         withContext(Dispatchers.IO) {
             file.apps.flatMap { app ->
-                if (context.packageManager.getLaunchIntentForPackage(app.packageName) == null) emptyList()
+                if (!isSuspended(app.packageName) && context.packageManager.getLaunchIntentForPackage(app.packageName) == null) emptyList()
                 else {
                     val label = runCatching { context.packageManager.getApplicationLabel(
                         context.packageManager.getApplicationInfo(app.packageName, 0)).toString() }.getOrDefault(app.packageName)
@@ -61,6 +62,7 @@ class ProtectionTestViewModel @Inject constructor(
     val message = MutableStateFlow<Int?>(null)
     val zoneDecision = MutableStateFlow<Decision?>(null)
     val appBlocked = MutableStateFlow(false)
+    val appSuspended = MutableStateFlow(false)
 
     fun select(target: ProbeTarget) {
         if (run.value?.active == true) return
@@ -68,13 +70,16 @@ class ProtectionTestViewModel @Inject constructor(
         selected.value = target.packageName to target.zoneId
         zoneDecision.value = null
         appBlocked.value = false
+        appSuspended.value = false
     }
 
     fun refreshDecision(target: ProbeTarget?) {
         viewModelScope.launch {
+            val suspended = target != null && withContext(Dispatchers.IO) { isSuspended(target.packageName) }
             val app = target?.let { withContext(Dispatchers.Default) { coordinator.evaluate(it.packageName) } }
             val zone = target?.let { withContext(Dispatchers.Default) { coordinator.evaluateZone(it.packageName, it.zoneId) } }
             if (target == null || selected.value == (target.packageName to target.zoneId)) {
+                appSuspended.value = suspended
                 appBlocked.value = app is Decision.Blocked
                 zoneDecision.value = zone
             }
@@ -91,6 +96,11 @@ class ProtectionTestViewModel @Inject constructor(
                 message.value = R.string.probe_disconnected
                 return@launch
             }
+            if (withContext(Dispatchers.IO) { isSuspended(target.packageName) }) {
+                if (selected.value == (target.packageName to target.zoneId)) appSuspended.value = true
+                return@launch
+            }
+            if (selected.value != (target.packageName to target.zoneId) || run.value?.active == true) return@launch
             store.start(target.packageName, target.zoneId)
             message.value = null
             launch()
@@ -100,5 +110,11 @@ class ProtectionTestViewModel @Inject constructor(
     fun launchFailed() {
         store.finish()
         message.value = R.string.probe_launch_failed
+    }
+
+    private fun isSuspended(packageName: String): Boolean = try {
+        context.packageManager.isPackageSuspended(packageName)
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
     }
 }

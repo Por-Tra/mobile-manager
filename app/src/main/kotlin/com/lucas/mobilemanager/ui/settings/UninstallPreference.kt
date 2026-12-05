@@ -7,14 +7,18 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,32 +36,49 @@ fun UninstallPreference(enabled: Boolean, viewModel: SettingsViewModel) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    var confirming by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.uninstall_title), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.uninstall_message), style = MaterialTheme.typography.bodyLarge)
-        Text(stringResource(R.string.uninstall_body), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!enabled) Text(stringResource(R.string.uninstall_locked), style = MaterialTheme.typography.bodySmall)
         if (failed) Text(stringResource(R.string.uninstall_failed), style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(enabled = enabled && !busy, onClick = {
-            scope.launch {
+        OutlinedButton(enabled = enabled && !busy, onClick = { confirming = true }) {
+            Text(stringResource(if (busy) R.string.uninstall_preparing else R.string.uninstall_action))
+        }
+    }
+    if (confirming) AlertDialog(
+        onDismissRequest = { confirming = false },
+        title = { Text(stringResource(R.string.uninstall_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.uninstall_message), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.uninstall_body))
+            }
+        },
+        confirmButton = {
+            Button(enabled = enabled && !busy, onClick = {
+                confirming = false
                 busy = true
                 failed = false
-                try {
-                    if (!viewModel.canUninstall()) { failed = true; return@launch }
-                    if (!removeOwnAdmin(context)) { failed = true; return@launch }
-                    if (!viewModel.canUninstall()) { failed = true; return@launch }
-                    context.startActivity(Intent(Intent.ACTION_DELETE, "package:${context.packageName}".toUri()))
-                } catch (_: ActivityNotFoundException) {
-                    failed = true
-                } catch (_: SecurityException) {
-                    failed = true
-                } finally {
-                    busy = false
+                scope.launch {
+                    try {
+                        if (!viewModel.canUninstall() || !removeOwnAdmin(context)) {
+                            failed = true
+                            return@launch
+                        }
+                        val intent = Intent(Intent.ACTION_DELETE, "package:${context.packageName}".toUri())
+                        failed = !viewModel.openUninstaller(intent, context::startActivity)
+                    } catch (_: ActivityNotFoundException) {
+                        failed = true
+                    } catch (_: SecurityException) {
+                        failed = true
+                    } finally {
+                        busy = false
+                    }
                 }
-            }
-        }) { Text(stringResource(if (busy) R.string.uninstall_preparing else R.string.uninstall_action)) }
-    }
+            }) { Text(stringResource(R.string.uninstall_continue)) }
+        },
+        dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 private suspend fun removeOwnAdmin(context: Context): Boolean {

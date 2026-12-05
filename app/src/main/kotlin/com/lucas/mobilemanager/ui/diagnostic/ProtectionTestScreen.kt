@@ -70,6 +70,7 @@ fun ProtectionTestScreen(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val decision by viewModel.zoneDecision.collectAsStateWithLifecycle()
     val appBlocked by viewModel.appBlocked.collectAsStateWithLifecycle()
+    val appSuspended by viewModel.appSuspended.collectAsStateWithLifecycle()
     var statuses by remember { mutableStateOf(viewModel.permissionChecker.currentStatuses()) }
     var detailsExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val target = targets.firstOrNull { it.packageName == selection.first && it.zoneId == selection.second }
@@ -120,6 +121,7 @@ fun ProtectionTestScreen(
                     Text(option.label)
                 }
             }
+            if (appSuspended) Text(stringResource(R.string.probe_app_suspended))
             if (appBlocked) Text(stringResource(R.string.probe_app_blocked))
             if (decision != null) Text(stringResource(if (decision is Decision.Blocked) R.string.probe_policy_blocked else R.string.probe_policy_allowed))
             LockBanner()
@@ -135,7 +137,7 @@ fun ProtectionTestScreen(
                 Text(stringResource(R.string.probe_running))
                 OutlinedButton(onClick = { viewModel.store.finish() }) { Text(stringResource(R.string.probe_stop)) }
             } else {
-                Button(enabled = target != null && connected && canModify, onClick = {
+                Button(enabled = target != null && connected && canModify && !appSuspended, onClick = {
                     target?.let { selected -> viewModel.start(selected) {
                         try {
                             val intent = context.packageManager.getLaunchIntentForPackage(selected.packageName)

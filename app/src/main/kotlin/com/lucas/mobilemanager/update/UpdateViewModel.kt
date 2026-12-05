@@ -1,11 +1,10 @@
 package com.lucas.mobilemanager.update
 
+import android.content.Intent
 import com.lucas.mobilemanager.domain.update.AppRelease
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lucas.mobilemanager.domain.repository.StrictSessionRepository
-import com.lucas.mobilemanager.domain.time.TimeProvider
-import com.lucas.mobilemanager.lock.AppLock
+import com.lucas.mobilemanager.maintenance.AppMaintenance
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
@@ -14,7 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 sealed interface UpdateState {
@@ -33,15 +31,11 @@ sealed interface UpdateState {
 @HiltViewModel
 class UpdateViewModel @Inject constructor(
     private val updater: GitHubUpdater,
-    private val sessions: StrictSessionRepository,
-    private val time: TimeProvider,
-    private val lock: AppLock,
+    private val maintenance: AppMaintenance,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state = mutableState.asStateFlow()
     private var busy = false
-
-    private suspend fun allowed() = lock.canModifyNow() && sessions.observeCurrent().first()?.isRunning(time.now()) != true
 
     fun check() = run {
         mutableState.value = UpdateState.Checking
@@ -54,10 +48,11 @@ class UpdateViewModel @Inject constructor(
         mutableState.value = UpdateState.Ready(file)
     }
 
-    fun install(action: (File) -> Unit) = run {
+    fun install(open: (Intent) -> Unit) = run {
         val file = (mutableState.value as? UpdateState.Ready)?.apk ?: return@run
         withContext(Dispatchers.IO) { updater.validateApk(file) }
-        action(file)
+        if (maintenance.isAllowed()) maintenance.launch(updater.installationIntent(file), open)
+        else mutableState.value = UpdateState.Restricted
     }
 
     private fun run(action: suspend () -> Unit) {
@@ -65,7 +60,7 @@ class UpdateViewModel @Inject constructor(
         busy = true
         viewModelScope.launch {
             try {
-                if (allowed()) action() else mutableState.value = UpdateState.Restricted
+                if (maintenance.isAllowed()) action() else mutableState.value = UpdateState.Restricted
             } catch (error: CancellationException) { throw error
             } catch (error: NoReleaseException) { mutableState.value = UpdateState.Unpublished
             } catch (error: IncompatibleReleaseException) { mutableState.value = UpdateState.Incompatible

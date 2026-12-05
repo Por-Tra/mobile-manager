@@ -188,7 +188,7 @@
     <string name="lock_mismatch">The PINs do not match.</string>
     <string name="lock_saved">PIN saved. Settings remain editable for 5 min.</string>
     <string name="lock_removed">PIN removed.</string>
-    <string name="lock_protects_settings">While the PIN is set, Settings screens that could disable Mobile Manager (app info, accessibility, uninstall) close automatically, except for 5 minutes after entering the PIN.</string>
+    <string name="lock_protects_settings">The PIN protects system screens that could stop Mobile Manager. Outside a strict session, you can still update or uninstall Mobile Manager from its own settings.</string>
     <string name="lock_forgot">If the PIN is forgotten, uninstalling the app is the only way to start over (all rules will be lost).</string>
     <string name="lock_limits">The PIN adds friction without locking the phone: safe mode or a computer can still bypass it.</string>
     <string name="protected_screen_locked">Protected by a trusted person’s PIN</string>
@@ -283,7 +283,7 @@
     <string name="language_title">Language</string>
     <string name="language_system">Phone language</string>
     <string name="update_title">App updates</string>
-    <string name="update_body">Download the latest version from GitHub. Your profiles and data are kept. Android will ask you to confirm the update.</string>
+    <string name="update_body">Download the latest version from GitHub. Mobile Manager reloads your saved settings, profiles and statistics after the update. Android asks you to confirm the installation.</string>
     <string name="update_source">Source: Por-Tra/mobile-manager · GitHub Releases</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking for updates…</string>
@@ -291,7 +291,7 @@
     <string name="update_unpublished">No release has been published on GitHub yet.</string>
     <string name="update_incompatible">The current GitHub release does not contain an update compatible with this installation.</string>
     <string name="update_failed">Update failed. Check your connection and try again. The file must be compatible and signed with the same key.</string>
-    <string name="update_restricted">Available after the session and after unlocking the trusted person’s PIN.</string>
+    <string name="update_restricted">Available outside a strict session. In Semi-free mode without a trusted person’s PIN, the unlock delay applies.</string>
     <string name="update_available">Version %1$s is available.</string>
     <string name="update_download">Download update</string>
     <string name="update_downloading">Downloading: %1$d %%</string>
@@ -422,12 +422,13 @@
     <string name="weekly_report_sessions">Completed focus sessions: %1$d</string>
     <string name="weekly_report_local">Calculated on this device, without sending data or automatic notifications.</string>
     <string name="uninstall_title">Leave Mobile Manager</string>
-    <string name="uninstall_message">Your time is precious. Don’t waste it scrolling needlessly through social media.</string>
+    <string name="uninstall_message">Your time is yours. Your phone doesn’t get to decide how you spend it.</string>
     <string name="uninstall_body">Android will ask you to confirm uninstallation. Your profiles, settings and local statistics will be deleted. If active, device administration will be disabled to allow uninstallation, even if you cancel afterwards.</string>
     <string name="uninstall_action">Uninstall the app</string>
+    <string name="uninstall_continue">Continue to Android</string>
     <string name="uninstall_preparing">Preparing…</string>
     <string name="uninstall_locked">Available outside a strict session, after unlocking settings if required.</string>
-    <string name="uninstall_failed">Could not open uninstallation. Check that settings are unlocked and review device administration, then try again.</string>
+    <string name="uninstall_failed">Could not open uninstallation. Check the session and device administration status, then try again.</string>
     <string name="nav_profiles">Profiles</string>
     <string name="nav_antiscroll">Anti-scroll</string>
     <string name="hero_eyebrow">YOUR TIME, YOUR BALANCE</string>
@@ -536,6 +537,7 @@
     <string name="probe_target">App and zone to test</string>
     <string name="probe_no_apps">No installed app has an available detector. Install Instagram or YouTube, then reopen this screen. Custom detectors are also included.</string>
     <string name="probe_app_blocked">A rule already blocks this entire app. It may prevent you from reaching the zone. The test does not lift restrictions.</string>
+    <string name="probe_app_suspended">Android has suspended this app. Check the Digital Wellbeing app timer or your device restrictions, then return here to test it.</string>
     <string name="probe_policy_blocked">Current rules require protection for this zone now.</string>
     <string name="probe_policy_allowed">Current rules allow this zone (mode, exception, temporary access or remaining quota). The test can check recognition but must not block it.</string>
     <string name="probe_locked">Testing requires unlocked settings and no running strict session.</string>

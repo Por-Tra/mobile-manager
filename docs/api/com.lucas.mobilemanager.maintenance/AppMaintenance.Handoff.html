@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppMaintenance.Handoff Data Class - Mobile Manager documentation</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-root="../../" data-page="api/com.lucas.mobilemanager.maintenance/AppMaintenance.Handoff.html">
+<header class="site-header">
+  <a class="brand" href="../../index.html"><span class="logo" aria-hidden="true"></span>Mobile Manager <span class="brand-sub">Docs</span></a>
+  <nav class="top-links"><a href="../../index.html" class="">Overview</a><a href="../../concepts/architecture.html" class="">Architecture</a><a href="../index.html" class="active">API reference</a><a href="../../src/index.html" class="">Source files</a></nav>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search classes, functions, files" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="toc" aria-label="Table of contents">
+    <input id="toc-filter" type="search" placeholder="Filter by title" aria-label="Filter by title">
+    <nav id="toc"></nav>
+  </aside>
+  <main class="content">
+    <nav class="breadcrumb"><a href="../index.html">API reference</a> <span class="sep">/</span> <a href="index.html">com.lucas.mobilemanager.maintenance</a> <span class="sep">/</span> <a href="AppMaintenance.html">AppMaintenance</a> <span class="sep">/</span> <span>Handoff</span></nav>
+    <article>
+<h1>AppMaintenance.Handoff <span class="h1-kind">data class</span></h1>
+<div class="meta"><span>Package: <a href="index.html">com.lucas.mobilemanager.maintenance</a></span><span>Module: :app</span><span>Source: <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L25">AppMaintenance.kt</a></span></div>
+<p class="muted">No description.</p>
+<div class="code"><div class="code-header"><span>Kotlin</span><button class="copy" type="button">Copy</button></div><pre><code><span class="kw">private</span> <span class="kw">data</span> <span class="kw">class</span> Handoff(<span class="kw">val</span> component: ComponentName, <span class="kw">val</span> permissionScreen: Boolean, <span class="kw">val</span> expiresAt: Long, <span class="kw">val</span> windowId: Int? = <span class="kw">null</span>)</code></pre></div>
+<h2 id="inheritance">Inheritance</h2>
+<table class="kv"><tbody><tr><th>Nested in</th><td><a href="AppMaintenance.html"><code>AppMaintenance</code></a></td></tr></tbody></table>
+<h2 id="properties">Properties</h2>
+<table class="summary"><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody><tr><td><a href="AppMaintenance.Handoff.html#m-component"><code>component</code></a></td><td><span class="muted">—</span></td></tr><tr><td><a href="AppMaintenance.Handoff.html#m-permissionScreen"><code>permissionScreen</code></a></td><td><span class="muted">—</span></td></tr><tr><td><a href="AppMaintenance.Handoff.html#m-expiresAt"><code>expiresAt</code></a></td><td><span class="muted">—</span></td></tr><tr><td><a href="AppMaintenance.Handoff.html#m-windowId"><code>windowId</code></a></td><td><span class="muted">—</span></td></tr></tbody></table>
+<h2 id="member-details">Member details</h2>
+<section class="member" id="m-component">
+<h3>component <span class="badge">property</span></h3>
+<p class="muted">No description.</p>
+<div class="code"><div class="code-header"><span>Kotlin</span><button class="copy" type="button">Copy</button></div><pre><code><span class="kw">val</span> component: ComponentName</code></pre></div>
+<p class="defined">Defined in <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L26">AppMaintenance.kt, line 26</a></p>
+<details class="refs-box"><summary>Referenced in</summary><p class="refs-count">9 references in 2 files.</p><table class="refs"><thead><tr><th>File</th><th>Module</th><th>Lines</th></tr></thead><tbody><tr><td><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html">AppMaintenance.kt</a><div class="path">app/src/main/kotlin/com/lucas/mobilemanager/maintenance</div></td><td>:app</td><td class="lines"><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L40" title="val component = ComponentName(resolved.packageName, resolved.name)">40</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L41" title="handoff = Handoff(component, intent.action == Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,">41</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L44" title="open(intent.setComponent(component))">44</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L53" title="if (current.permissionScreen &amp;&amp; packageName == current.component.packageName &amp;&amp; className == current.component.className) {">53</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L59" title="SystemClock.elapsedRealtime() &lt; it.expiresAt &amp;&amp; packageName == it.component.packageName &amp;&amp;">59</a></td></tr><tr><td><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/service/MonitorAccessibilityService.kt.html">MonitorAccessibilityService.kt</a><div class="path">app/src/main/kotlin/com/lucas/mobilemanager/service</div></td><td>:app</td><td class="lines"><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/service/MonitorAccessibilityService.kt.html#L301" title="val component = ComponentName(pkg, className ?: return false)">301</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/service/MonitorAccessibilityService.kt.html#L302" title="return activityCache.getOrPut(component) {">302</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/service/MonitorAccessibilityService.kt.html#L305" title="packageManager.getActivityInfo(component, PackageManager.ComponentInfoFlags.of(0))">305</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/service/MonitorAccessibilityService.kt.html#L308" title="packageManager.getActivityInfo(component, 0)">308</a></td></tr></tbody></table></details>
+</section>
+<section class="member" id="m-permissionScreen">
+<h3>permissionScreen <span class="badge">property</span></h3>
+<p class="muted">No description.</p>
+<div class="code"><div class="code-header"><span>Kotlin</span><button class="copy" type="button">Copy</button></div><pre><code><span class="kw">val</span> permissionScreen: Boolean</code></pre></div>
+<p class="defined">Defined in <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L27">AppMaintenance.kt, line 27</a></p>
+<details class="refs-box"><summary>Referenced in</summary><p class="refs-count">2 references in 1 file.</p><table class="refs"><thead><tr><th>File</th><th>Module</th><th>Lines</th></tr></thead><tbody><tr><td><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html">AppMaintenance.kt</a><div class="path">app/src/main/kotlin/com/lucas/mobilemanager/maintenance</div></td><td>:app</td><td class="lines"><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L53" title="if (current.permissionScreen &amp;&amp; packageName == current.component.packageName &amp;&amp; className == current.component.className) {">53</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L60" title="(!it.permissionScreen || windowId == it.windowId)">60</a></td></tr></tbody></table></details>
+</section>
+<section class="member" id="m-expiresAt">
+<h3>expiresAt <span class="badge">property</span></h3>
+<p class="muted">No description.</p>
+<div class="code"><div class="code-header"><span>Kotlin</span><button class="copy" type="button">Copy</button></div><pre><code><span class="kw">val</span> expiresAt: Long</code></pre></div>
+<p class="defined">Defined in <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L28">AppMaintenance.kt, line 28</a></p>
+<details class="refs-box"><summary>Referenced in</summary><p class="refs-count">1 reference in 1 file.</p><table class="refs"><thead><tr><th>File</th><th>Module</th><th>Lines</th></tr></thead><tbody><tr><td><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html">AppMaintenance.kt</a><div class="path">app/src/main/kotlin/com/lucas/mobilemanager/maintenance</div></td><td>:app</td><td class="lines"><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L59" title="SystemClock.elapsedRealtime() &lt; it.expiresAt &amp;&amp; packageName == it.component.packageName &amp;&amp;">59</a></td></tr></tbody></table></details>
+</section>
+<section class="member" id="m-windowId">
+<h3>windowId <span class="badge">property</span></h3>
+<p class="muted">No description.</p>
+<div class="code"><div class="code-header"><span>Kotlin</span><button class="copy" type="button">Copy</button></div><pre><code><span class="kw">val</span> windowId: Int? = <span class="kw">null</span></code></pre></div>
+<p class="defined">Defined in <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L29">AppMaintenance.kt, line 29</a></p>
+<details class="refs-box"><summary>Referenced in</summary><p class="refs-count">8 references in 2 files.</p><table class="refs"><thead><tr><th>File</th><th>Module</th><th>Lines</th></tr></thead><tbody><tr><td><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html">AppMaintenance.kt</a><div class="path">app/src/main/kotlin/com/lucas/mobilemanager/maintenance</div></td><td>:app</td><td class="lines"><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L51" title="fun onWindowStateChanged(packageName: String?, className: String?, windowId: Int) {">51</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L54" title="handoff = current.copy(windowId = windowId)">54</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L58" title="fun allowsWindow(packageName: String, windowId: Int): Boolean = handoff?.let {">58</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L60" title="(!it.permissionScreen || windowId == it.windowId)">60</a></td></tr><tr><td><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/service/MonitorAccessibilityService.kt.html">MonitorAccessibilityService.kt</a><div class="path">app/src/main/kotlin/com/lucas/mobilemanager/service</div></td><td>:app</td><td class="lines"><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/service/MonitorAccessibilityService.kt.html#L183" title="appMaintenance.onWindowStateChanged(eventPackage, event.className?.toString(), event.windowId)">183</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/service/MonitorAccessibilityService.kt.html#L332" title="if (coordinator.runningSession() == null &amp;&amp; appMaintenance.allowsWindow(pkg, root.windowId)) return@launch">332</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/service/MonitorAccessibilityService.kt.html#L341" title="if (session == null &amp;&amp; appMaintenance.allowsWindow(pkg, current.windowId)) return@launch">341</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/service/MonitorAccessibilityService.kt.html#L342" title="if (current.windowId == root.windowId &amp;&amp; current.packageName?.toString() == pkg &amp;&amp;">342</a></td></tr></tbody></table></details>
+</section>
+<h2 id="referenced-in">Referenced in</h2>
+<p class="refs-count">2 references in 1 file.</p><table class="refs"><thead><tr><th>File</th><th>Module</th><th>Lines</th></tr></thead><tbody><tr><td><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html">AppMaintenance.kt</a><div class="path">app/src/main/kotlin/com/lucas/mobilemanager/maintenance</div></td><td>:app</td><td class="lines"><a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L32" title="private var handoff: Handoff? = null">32</a>, <a href="../../src/app/src/main/kotlin/com/lucas/mobilemanager/maintenance/AppMaintenance.kt.html#L41" title="handoff = Handoff(component, intent.action == Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,">41</a></td></tr></tbody></table>
+    </article>
+    <footer class="page-footer">Generated from the source code by <code>docs/tools/gen_docs.py</code>. Do not edit generated pages by hand.</footer>
+  </main>
+  <aside class="on-page"><h2>In this article</h2><ol><li><a href="#inheritance">Inheritance</a></li><li><a href="#properties">Properties</a></li><li><a href="#member-details">Member details</a></li><li><a href="#referenced-in">Referenced in</a></li></ol></aside>
+</div>
+<script src="../../assets/data.js"></script>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

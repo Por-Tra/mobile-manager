@@ -16,11 +16,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lucas.mobilemanager.navigation.MobileManagerNavHost
+import com.lucas.mobilemanager.maintenance.AppMaintenance
 import com.lucas.mobilemanager.ui.theme.MobileManagerTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : LocalizedActivity() {
+
+    @Inject lateinit var appMaintenance: AppMaintenance
 
     private val viewModel: MainViewModel by viewModels()
     private var openGoalsRequest by mutableIntStateOf(0)
@@ -53,6 +57,11 @@ class MainActivity : LocalizedActivity() {
         setIntent(intent)
         if (intent.getBooleanExtra("open_goals", false)) openGoalsRequest++
         if (intent.getBooleanExtra(EXTRA_OPEN_PROTECTION_TEST, false)) openProtectionTestRequest++
+    }
+
+    override fun onResume() {
+        super.onResume()
+        appMaintenance.clear()
     }
 
     companion object {

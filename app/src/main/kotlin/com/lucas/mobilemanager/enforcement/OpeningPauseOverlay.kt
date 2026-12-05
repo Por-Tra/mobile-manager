@@ -69,12 +69,18 @@ class OpeningPauseOverlay(private val service: AccessibilityService, private val
             }
         }
         layout.addView(title); layout.addView(body); layout.addView(proceed); layout.addView(home)
-        manager.addView(layout, WindowManager.LayoutParams(
+        val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
-        ))
+        )
+        try {
+            manager.addView(layout, params)
+        } catch (_: WindowManager.BadTokenException) {
+            // Le lien au service a pu disparaître pendant la construction de la vue.
+            return
+        }
         view = layout
         timer = scope.launch {
             for (remaining in seconds downTo 1) {
@@ -88,8 +94,15 @@ class OpeningPauseOverlay(private val service: AccessibilityService, private val
 
     fun clear() {
         timer?.cancel(); timer = null
-        view?.let(manager::removeView)
+        val previous = view
         view = null
+        if (previous != null) {
+            try {
+                manager.removeView(previous)
+            } catch (_: IllegalArgumentException) {
+                // Android peut avoir déjà détaché la fenêtre du service.
+            }
+        }
     }
 
     fun reset() { clear(); state.reset() }

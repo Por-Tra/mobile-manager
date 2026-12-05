@@ -31,15 +31,15 @@ service recognises the zone on screen, leaves it, and hides the button that lead
 
 <h2 id="pipeline">Pipeline</h2>
 <ol>
-  <li>A window or content event arrives for an app that has detectors (<a href="../api/com.lucas.mobilemanager.zones/ZoneEnforcer.html#m-onEvent"><code>ZoneEnforcer.onEvent</code></a>). Bursts are grouped: a check runs
-  400 ms later, then every 800 ms and 1.2 s while the screen does not change (same zone, same nodes); any window change resets the
-  interval to 400 ms.</li>
+  <li>A window change schedules a check after 60 ms, and content events schedule one after 140–550 ms depending on screen stability
+  (<a href="../api/com.lucas.mobilemanager.zones/ZoneEnforcer.html#m-onEvent"><code>ZoneEnforcer.onEvent</code></a>). Checks run one at a time and start at least 140 ms apart. In protected modes, foreground apps with
+  detectors also receive a fallback check after two seconds without an event.</li>
   <li>The screen is captured into a list of <a href="../api/com.lucas.mobilemanager.domain.zones/UiNode.html"><code>UiNode</code></a> (identifier, text, description, selected, clickable, visible).
   <a href="../api/com.lucas.mobilemanager.zones/AccessibilitySnapshot.html"><code>AccessibilitySnapshot</code></a> skips invisible nodes and their subtrees.</li>
   <li><a href="../api/com.lucas.mobilemanager.domain.zones/ZoneMatcher.html#m-detect"><code>ZoneMatcher.detect</code></a> returns the first zone whose signals match (<a href="../api/com.lucas.mobilemanager.domain.zones/ZoneMatch.html"><code>ZoneMatch</code></a>).</li>
   <li>Time spent in the zone since the previous check is credited (<a href="../api/com.lucas.mobilemanager.zones/ZoneUsageRecorder.html"><code>ZoneUsageRecorder</code></a>), then
   <a href="../api/com.lucas.mobilemanager.enforcement/EnforcementCoordinator.html#m-evaluateZone"><code>EnforcementCoordinator.evaluateZone</code></a> asks the <a href="../api/com.lucas.mobilemanager.domain.rules/RuleEngine.html"><code>RuleEngine</code></a> for a decision that includes that time.</li>
-  <li>Allowed: the enforcer checks again within 5 s, or exactly when the quota runs out. Blocked: it runs one exit action
+  <li>Allowed: the enforcer schedules another check within 5 s and accounts for any remaining quota. Blocked: it runs one exit action
   (<a href="../api/com.lucas.mobilemanager.domain.zones/ZoneExitPlanner.html"><code>ZoneExitPlanner</code></a>), shows a short message (“Reels masqués” or “Quota de Reels atteint pour aujourd’hui (50 min)”) and logs
   <code>ZONE_REDIRECTED</code>.</li>
   <li>In both cases the entry points of every inaccessible zone of the app are masked (<a href="../api/com.lucas.mobilemanager.zones/EntryPointMask.html"><code>EntryPointMask</code></a>).</li>

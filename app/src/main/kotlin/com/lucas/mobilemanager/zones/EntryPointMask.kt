@@ -27,7 +27,14 @@ class EntryPointMask(private val service: AccessibilityService) {
     /** Affiche un masque par rectangle (coordonnées écran) ; une liste vide retire tout. */
     fun show(rects: List<Pair<Rect, MaskColor>>) {
         if (rects == shownRects) return
-        while (views.size > rects.size) windowManager.removeView(views.removeAt(views.lastIndex))
+        while (views.size > rects.size) {
+            val view = views.removeAt(views.lastIndex)
+            try {
+                windowManager.removeView(view)
+            } catch (_: IllegalArgumentException) {
+                // Android peut avoir déjà détaché la fenêtre du service.
+            }
+        }
         rects.forEachIndexed { i, (rect, maskColor) ->
             val color = color(maskColor)
             val params = layoutParams(rect)

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lucas.mobilemanager.dashboard.DashboardLoader
+import com.lucas.mobilemanager.diagnostic.MonitorHealth
 import com.lucas.mobilemanager.domain.dashboard.DashboardSummary
 import com.lucas.mobilemanager.domain.dashboard.Period
 import com.lucas.mobilemanager.domain.model.ManualActivation
@@ -58,8 +59,10 @@ class HomeViewModel @Inject constructor(
     private val timeProvider: TimeProvider,
     private val appLock: AppLock,
     userPreferencesRepository: UserPreferencesRepository,
+    monitorHealth: MonitorHealth,
 ) : ViewModel() {
     val modeSettings = appLock.modeSettings
+    val monitorConnected = monitorHealth.connected
     val preferences = userPreferencesRepository.preferences
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val globalRules = profileRepository.observeGlobalRules()

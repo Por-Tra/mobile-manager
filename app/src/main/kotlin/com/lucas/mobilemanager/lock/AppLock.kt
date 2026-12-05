@@ -50,6 +50,8 @@ data class LockStatus(
     /** Les réglages qui assouplissent les restrictions sont modifiables. */
     val canModify: Boolean get() = unlockedUntil != null || !isSet && !requiresWaiting
 
+    val canMaintainApp: Boolean get() = isSet || canModify
+
     companion object {
         val NOT_SET = LockStatus(isSet = false, unlockedUntil = null, lockedOutUntil = null)
     }
@@ -107,6 +109,8 @@ class AppLock @Inject constructor(
         val mode = modeSettings.value ?: return false
         return ModePolicy.canModify(mode, config != null, unlockedUntil.value, timeProvider.now())
     }
+
+    fun canMaintainAppNow(): Boolean = stored.value?.config != null || canModifyNow()
 
     /** Protège les écrans système pendant un verrouillage par code ou attente, hors mode libre. */
     fun protectsSettingsNow(): Boolean = modeSettings.value?.let(ModePolicy::blocksEnabled) == true &&

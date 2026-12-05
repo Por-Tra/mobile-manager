@@ -240,7 +240,7 @@
     <string name="lock_mismatch">Les deux codes ne correspondent pas.</string>
     <string name="lock_saved">Code enregistré. Les modifications restent possibles pendant 5 min.</string>
     <string name="lock_removed">Code retiré.</string>
-    <string name="lock_protects_settings">Tant que le code est défini, les écrans des Paramètres qui permettraient de couper Mobile Manager (infos de l\'app, accessibilité, désinstallation) se referment, sauf pendant les 5 minutes qui suivent la saisie du code.</string>
+    <string name="lock_protects_settings">Le code protège les écrans système qui permettraient d’arrêter Mobile Manager. Hors session stricte, la mise à jour et la désinstallation restent accessibles depuis les réglages de Mobile Manager.</string>
     <string name="lock_forgot">En cas d\'oubli, seule la désinstallation de l\'app permet de repartir de zéro (toutes les règles sont alors perdues).</string>
     <string name="lock_limits">Comme le reste, le code ajoute de la friction sans verrouiller le téléphone : le mode sans échec ou un ordinateur permettent toujours de passer outre.</string>
     <string name="protected_screen_locked">Protégé par le code du proche</string>
@@ -367,7 +367,7 @@
     <string name="language_title">Langue</string>
     <string name="language_system">Langue du téléphone</string>
     <string name="update_title">Mises à jour</string>
-    <string name="update_body">Télécharge la dernière version depuis GitHub. Tes profils et tes données sont conservés. Android demandera de confirmer la mise à jour.</string>
+    <string name="update_body">Télécharge la dernière version depuis GitHub. Mobile Manager reprend tes réglages enregistrés, tes profils et tes statistiques après la mise à jour. Android demande de confirmer l’installation.</string>
     <string name="update_source">Source : Por-Tra/mobile-manager · GitHub Releases</string>
     <string name="update_check">Rechercher une mise à jour</string>
     <string name="update_checking">Recherche en cours…</string>
@@ -375,7 +375,7 @@
     <string name="update_unpublished">Aucune version publiée sur GitHub pour le moment.</string>
     <string name="update_incompatible">La publication GitHub actuelle ne contient pas de mise à jour compatible avec cette installation.</string>
     <string name="update_failed">La mise à jour a échoué. Vérifie ta connexion et réessaie. Le fichier doit être compatible et signé avec la même clé.</string>
-    <string name="update_restricted">Disponible après la session et le déverrouillage du code du proche.</string>
+    <string name="update_restricted">Disponible hors session stricte. En mode Semi-libre sans code du proche, le délai de déverrouillage s’applique.</string>
     <string name="update_available">Version %1$s disponible.</string>
     <string name="update_download">Télécharger la mise à jour</string>
     <string name="update_downloading">Téléchargement : %1$d %%</string>
@@ -466,12 +466,13 @@
     <string name="weekly_report_sessions">Sessions de concentration terminées : %1$d</string>
     <string name="weekly_report_local">Calculé sur cet appareil, sans transmission ni notification automatique.</string>
     <string name="uninstall_title">Quitter Mobile Manager</string>
-    <string name="uninstall_message">Votre temps est précieux. Ne le perdez pas inutilement en scrollant sur les réseaux sociaux.</string>
+    <string name="uninstall_message">Votre temps vous appartient. Votre téléphone n’en décide pas.</string>
     <string name="uninstall_body">Android vous demandera de confirmer la désinstallation. Vos profils, réglages et statistiques locales seront supprimés. Si elle est active, l’administration de l’appareil sera désactivée pour permettre la désinstallation, même si vous annulez ensuite.</string>
     <string name="uninstall_action">Désinstaller l’application</string>
+    <string name="uninstall_continue">Continuer vers Android</string>
     <string name="uninstall_preparing">Préparation…</string>
     <string name="uninstall_locked">Disponible hors session stricte, après déverrouillage des réglages si nécessaire.</string>
-    <string name="uninstall_failed">Impossible d’ouvrir la désinstallation. Vérifiez le déverrouillage des réglages et l’administration de l’appareil, puis réessayez.</string>
+    <string name="uninstall_failed">Impossible d’ouvrir la désinstallation. Vérifiez l’état de la session et de l’administration de l’appareil, puis réessayez.</string>
     <string name="nav_profiles">Profils</string>
     <string name="nav_antiscroll">Anti-scroll</string>
     <string name="hero_eyebrow">TON TEMPS, TON ÉQUILIBRE</string>
@@ -580,6 +581,7 @@
     <string name="probe_target">Application et zone à tester</string>
     <string name="probe_no_apps">Aucune application installée ne possède de détecteur disponible. Installez Instagram ou YouTube, puis rouvrez cet écran. Les détecteurs personnalisés sont aussi pris en compte.</string>
     <string name="probe_app_blocked">Une règle bloque déjà toute cette application. Elle peut empêcher d’atteindre la zone à tester. Le test ne lève aucune restriction.</string>
+    <string name="probe_app_suspended">Android a suspendu cette application. Vérifiez le minuteur du Bien-être numérique ou les restrictions de l’appareil, puis revenez ici pour la tester.</string>
     <string name="probe_policy_blocked">Selon les règles actuelles, cette zone doit être protégée maintenant.</string>
     <string name="probe_policy_allowed">Selon les règles actuelles, cette zone est autorisée (mode, exception, accès temporaire ou quota restant). Le test peut vérifier sa reconnaissance, mais ne doit pas la bloquer.</string>
     <string name="probe_locked">Le test nécessite des réglages déverrouillés et aucune session stricte en cours.</string>

@@ -1,7 +1,11 @@
 package com.lucas.mobilemanager.update
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import com.lucas.mobilemanager.BuildConfig
 import com.lucas.mobilemanager.domain.update.AppRelease
 import com.lucas.mobilemanager.domain.update.GitHubRelease
@@ -92,6 +96,15 @@ class GitHubUpdater @Inject constructor(@ApplicationContext private val context:
         val expected = installed.signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet()
         val actual = candidate.signingInfo?.apkContentsSigners?.map { it.toCharsString() }?.toSet()
         check(!expected.isNullOrEmpty() && expected == actual) { "Signing certificate mismatch" }
+    }
+
+    fun installationIntent(file: File): Intent {
+        if (!context.packageManager.canRequestPackageInstalls()) {
+            return Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
+        }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", file)
+        return Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
     private fun connect(address: String): HttpURLConnection {
